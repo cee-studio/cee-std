@@ -374,7 +374,8 @@ void cee_dbm_db_info2str(struct cee_dbm_db_info *info, size_t buf_size, char *bu
 }
 
 
-bool cee_dbm_db_backup(struct cee_dbm_path_info *path_info,
+bool cee_dbm_db_backup(const char *bin_path,
+                       struct cee_dbm_path_info *path_info,
                        struct cee_dbm_db_info *s,
                        const char *db_file_,
                        const char *restore_data_prefix){
@@ -407,13 +408,15 @@ bool cee_dbm_db_backup(struct cee_dbm_path_info *path_info,
   /* backup data */
   if( restore_data_prefix )
     snprintf(db_script, sizeof db_script,
-             "/cxd/s/dump_insert.sh %s > %s/%s_insert.%d.sql",
+             "%s/dump_insert.sh %s > %s/%s_insert.%d.sql",
+             bin_path,
              db_file,
              path_info->data_script_path,
              restore_data_prefix, current_version);
   else
     snprintf(db_script, sizeof db_script,
-             "/cxd/s/dump_insert.sh %s > %s/%s_insert.%d.sql",
+             "%s/dump_insert.sh %s > %s/%s_insert.%d.sql",
+             bin_path,
              db_file,
              path_info->data_script_path,
              s->kind, current_version);
