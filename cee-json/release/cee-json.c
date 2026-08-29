@@ -202,8 +202,8 @@ extern int cee_json_parsex(struct cee_state *st, char *buf, uintptr_t len, struc
  */
 extern struct cee_json* cee_json_has(struct cee_json *, char *key);
 
-extern int cee_json_merge_all(char **json_files, int json_file_count, char *merged);
-int cee_json_merge_all_fileno(char **json_files, int json_file_count, int combined_fd);
+extern int cee_json_merge_all(char **json_files, int json_file_count, char *merged, int debug_flag);
+int cee_json_merge_all_fileno(char **json_files, int json_file_count, int combined_fd, int debug_flag);
 
 #ifdef __cplusplus
 }
@@ -2321,7 +2321,7 @@ enum token cee_json_next_token(struct cee_state * st, struct tokenizer * t) {
 
 
 
-int cee_json_merge_all_fileno(char **json_files, int json_file_count, int combined_fd){
+int cee_json_merge_all_fileno(char **json_files, int json_file_count, int combined_fd, int debug_flag){
   static char perror_buf[128] = {0};
 
   FILE *f0 = fopen(json_files[0], "r"), *fn, *f_combined;
@@ -2358,10 +2358,12 @@ int cee_json_merge_all_fileno(char **json_files, int json_file_count, int combin
   }
 
   struct cee_json *inputs = cee_json_array_mk(state, json_file_count);
-  cee_json_object_set(j0, "originals", inputs);
-  for( int i = 0; i < json_file_count; i++ ){
-    struct cee_json *a = cee_json_str_mkf(state, "%s", json_files[i]);
-    cee_json_array_append(inputs, a);
+  if( debug_flag ){
+    cee_json_object_set(j0, "originals", inputs);
+    for( int i = 0; i < json_file_count; i++ ){
+      struct cee_json *a = cee_json_str_mkf(state, "%s", json_files[i]);
+      cee_json_array_append(inputs, a);
+    }
   }
 
   cee_json_save_fileno(state, j0, combined_fd, 1);
@@ -2369,13 +2371,13 @@ int cee_json_merge_all_fileno(char **json_files, int json_file_count, int combin
   return 0;
 }
 
-int cee_json_merge_all(char **json_files, int json_file_count, char *merged){
+int cee_json_merge_all(char **json_files, int json_file_count, char *merged, int debug_flag){
   FILE *f_combined = fopen(merged, "w");
   if( !f_combined ){
     perror(merged);
     return 1;
   }
-  int ret = cee_json_merge_all_fileno(json_files, json_file_count, fileno(f_combined));
+  int ret = cee_json_merge_all_fileno(json_files, json_file_count, fileno(f_combined), debug_flag);
   fclose(f_combined);
   return ret;
 }

@@ -188,8 +188,8 @@ extern int cee_json_parsex(struct cee_state *st, char *buf, uintptr_t len, struc
  */
 extern struct cee_json* cee_json_has(struct cee_json *, char *key);
 
-extern int cee_json_merge_all(char **json_files, int json_file_count, char *merged);
-int cee_json_merge_all_fileno(char **json_files, int json_file_count, int combined_fd);
+extern int cee_json_merge_all(char **json_files, int json_file_count, char *merged, int debug_flag);
+int cee_json_merge_all_fileno(char **json_files, int json_file_count, int combined_fd, int debug_flag);
 
 #ifdef __cplusplus
 }
