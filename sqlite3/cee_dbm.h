@@ -22,8 +22,8 @@ struct cee_dbm_db_info{
   bool recreate_flag; /* */
   bool restore_flag; /* */
   bool customize_flag;
-  int version;
-  //int final_version;
+  int create_version;
+  int final_version;
 };
 
 extern int cee_dbm_path_info_load(char *start, uintptr_t size, struct cee_dbm_path_info *info);

@@ -65,7 +65,7 @@ size_t cee_dbm_path_info_snprint(char *buf, size_t size, struct cee_dbm_path_inf
 size_t cee_dbm_settings_snprint(char *buf, size_t size, struct cee_dbm_db_info *s){
   size_t offset = 0;
   offset += snprintf(buf, size, "kind:%s, ", s->kind);
-  offset += snprintf(buf+offset, size-offset, "version:%d, ", s->version);
+  offset += snprintf(buf+offset, size-offset, "create_version:%d, ", s->create_version);
   offset += snprintf(buf+offset, size-offset, "recreate_flag:%s, ", s->recreate_flag ? "true":"false");
   offset += snprintf(buf+offset, size-offset, "restore_flag:%s, ", s->restore_flag ? "true":"false");
   return offset;
@@ -214,7 +214,7 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
   }
 
   snprintf(db_script, sizeof db_script, "%s/%s.create.%d.sql",
-           path_info->schema_script_path, s->kind, s->version);
+           path_info->schema_script_path, s->kind, s->create_version);
   if( access(db_file, F_OK) == 0 ){
     if( s->recreate_flag ){
       snprintf(log, sizeof log, "drop all tables of %s to RECREATE a fresh db", db_file);
@@ -333,17 +333,15 @@ void cee_dbm_db_info2str(struct cee_dbm_db_info *info, size_t buf_size, char *bu
   remaining_size -= n;
   next += n;
 
-  n = snprintf(next, remaining_size, "version:%d, ",
-               info->version);
+  n = snprintf(next, remaining_size, "create_version:%d, ",
+               info->create_version);
   remaining_size -= n;
   next += n;
 
-/*
   n = snprintf(next, remaining_size, "final_version:%d",
                info->final_version);
   remaining_size -= n;
   next += n;
-*/
 }
 
 
