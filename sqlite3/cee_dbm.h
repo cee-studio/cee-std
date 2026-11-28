@@ -19,11 +19,11 @@ typedef char db_file_t[32];
 struct cee_dbm_db_info{
   char kind[16];
   db_file_t file;
-  bool recreate_db; /* */
-  bool restore_db; /* */
-  bool customize_db;
-  int create_version;
-  int final_version;
+  bool recreate_flag; /* */
+  bool restore_flag; /* */
+  bool customize_flag;
+  int version;
+  //int final_version;
 };
 
 extern int cee_dbm_path_info_load(char *start, uintptr_t size, struct cee_dbm_path_info *info);

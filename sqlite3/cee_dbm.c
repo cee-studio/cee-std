@@ -54,35 +54,6 @@ int mkdir_p(const char * dir, mode_t mode) {
   return mkdir_p_ext(dir, mode, NULL);
 }
 
-#if 0
-int cee_dbm_path_info_load(char *start, size_t size, struct cee_dbm_path_info *info){
-  json_extract(start, size,
-               "(db_file_path):s"
-               "(data_script_path):s"
-               "(schema_script_path):s",
-               info->db_file_path,
-               info->data_script_path,
-               info->schema_script_path);
-  return 1;
-}
-
-int cee_dbm_db_info_load(char *start, size_t size, struct cee_dbm_db_info *info){
-  json_extract(start, size,
-               "(db_kind):s"
-               "(create_version):d"
-               "(recreate_db):b"
-               "(restore_db):b"
-               "(customize_db):b",
-               info->kind,
-               &info->create_version,
-               &info->recreate_db,
-               &info->restore_db,
-               &info->customize_db);
-  snprintf(info->file, sizeof info->file, "%s.db", info->kind);
-  return 1;
-}
-#endif
-
 size_t cee_dbm_path_info_snprint(char *buf, size_t size, struct cee_dbm_path_info *s){
   size_t offset = 0;
   offset += snprintf(buf+offset, size-offset, "schema_script_path:%s, ", s->schema_script_path);
@@ -93,10 +64,10 @@ size_t cee_dbm_path_info_snprint(char *buf, size_t size, struct cee_dbm_path_inf
 
 size_t cee_dbm_settings_snprint(char *buf, size_t size, struct cee_dbm_db_info *s){
   size_t offset = 0;
-  offset += snprintf(buf, size, "db_kind:%s, ", s->kind);
-  offset += snprintf(buf+offset, size-offset, "create_version:%d, ", s->create_version);
-  offset += snprintf(buf+offset, size-offset, "recreate_db:%s, ", s->recreate_db ? "true":"false");
-  offset += snprintf(buf+offset, size-offset, "restore_db:%s, ", s->restore_db ? "true":"false");
+  offset += snprintf(buf, size, "kind:%s, ", s->kind);
+  offset += snprintf(buf+offset, size-offset, "version:%d, ", s->version);
+  offset += snprintf(buf+offset, size-offset, "recreate_flag:%s, ", s->recreate_flag ? "true":"false");
+  offset += snprintf(buf+offset, size-offset, "restore_flag:%s, ", s->restore_flag ? "true":"false");
   return offset;
 }
 
@@ -242,7 +213,7 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
     }
   }
 
-  snprintf(db_script, sizeof db_script, "%s/%s_create.%d.sql",
+  snprintf(db_script, sizeof db_script, "%s/%s.create.%d.sql",
            path_info->schema_script_path, s->kind, s->create_version);
   if( access(db_file, F_OK) == 0 ){
     if( s->recreate_db ){
@@ -266,12 +237,12 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
   if( is_new_db && s->restore_db ){
     if( restore_data_prefix )
       snprintf(db_script, sizeof db_script,
-               "%s/%s_insert.%d.sql",
+               "%s/%s.insert.%d.sql",
                path_info->data_script_path,
                restore_data_prefix, current_version);
     else
       snprintf(db_script, sizeof db_script,
-               "%s/%s_insert.%d.sql", path_info->data_script_path,
+               "%s/%s.insert.%d.sql", path_info->data_script_path,
                s->kind, current_version);
 
     if( access(db_script, F_OK) == 0 ){
@@ -287,7 +258,7 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
 
     if( s->customize_db ){
       snprintf(db_script, sizeof db_script,
-               "%s/%s_customize.%d.sql", path_info->data_script_path,
+               "%s/%s.customize.%d.sql", path_info->data_script_path,
                s->kind, current_version);
 
       if( access(db_script, F_OK) == 0 ){
@@ -304,7 +275,7 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
   }
 
   /* migrate database */
-  snprintf(db_script, sizeof db_script, "%s/%s_migrate.%d.sql",
+  snprintf(db_script, sizeof db_script, "%s/%s.migrate.%d.sql",
            path_info->schema_script_path, s->kind, current_version);
   if( access(db_script, F_OK) == 0 ){
     my_apply_script(kind, db_file, db_script, &log_cs);
@@ -352,25 +323,27 @@ void cee_dbm_db_info2str(struct cee_dbm_db_info *info, size_t buf_size, char *bu
   remaining_size -= n;
   next += n;
 
-  n = snprintf(next, remaining_size, "recreate_db:%s, ",
-               info->recreate_db ? "true":"false");
+  n = snprintf(next, remaining_size, "recreate_flag:%s, ",
+               info->recreate_flag ? "true":"false");
   remaining_size -= n;
   next += n;
 
-  n = snprintf(next, remaining_size, "restore_db:%s, ",
-               info->restore_db ? "true":"false");
+  n = snprintf(next, remaining_size, "restore_flag:%s, ",
+               info->restore_flag ? "true":"false");
   remaining_size -= n;
   next += n;
 
-  n = snprintf(next, remaining_size, "create_version:%d, ",
-               info->create_version);
+  n = snprintf(next, remaining_size, "version:%d, ",
+               info->version);
   remaining_size -= n;
   next += n;
 
+/*
   n = snprintf(next, remaining_size, "final_version:%d",
                info->final_version);
   remaining_size -= n;
   next += n;
+*/
 }
 
 
@@ -407,14 +380,14 @@ bool cee_dbm_db_backup(struct cee_dbm_path_info *path_info,
   /* backup data */
   if( restore_data_prefix )
     snprintf(db_script, sizeof db_script,
-             "%s %s > %s/%s_insert.%d.sql",
+             "%s %s > %s/%s.insert.%d.sql",
              path_info->dump_insert_script_path,
              db_file,
              path_info->data_script_path,
              restore_data_prefix, current_version);
   else
     snprintf(db_script, sizeof db_script,
-             "%s/dump_insert.sh %s > %s/%s_insert.%d.sql",
+             "%s/dump_insert.sh %s > %s/%s.insert.%d.sql",
              path_info->dump_insert_script_path,
              db_file,
              path_info->data_script_path,
