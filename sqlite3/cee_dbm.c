@@ -214,9 +214,9 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
   }
 
   snprintf(db_script, sizeof db_script, "%s/%s.create.%d.sql",
-           path_info->schema_script_path, s->kind, s->create_version);
+           path_info->schema_script_path, s->kind, s->version);
   if( access(db_file, F_OK) == 0 ){
-    if( s->recreate_db ){
+    if( s->recreate_flag ){
       snprintf(log, sizeof log, "drop all tables of %s to RECREATE a fresh db", db_file);
       add_log(&log_cs, kind, "recreate", log);
       cee_sqlite3_drop_all_tables(NULL, (char *)db_file);
@@ -234,7 +234,7 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
   add_log(&log_cs, kind, "open", log);
 
   /* restore backup data */
-  if( is_new_db && s->restore_db ){
+  if( is_new_db && s->restore_flag ){
     if( restore_data_prefix )
       snprintf(db_script, sizeof db_script,
                "%s/%s.insert.%d.sql",
@@ -256,7 +256,7 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
       add_log(&log_cs, kind, "restore", log);
     }
 
-    if( s->customize_db ){
+    if( s->customize_flag ){
       snprintf(db_script, sizeof db_script,
                "%s/%s.customize.%d.sql", path_info->data_script_path,
                s->kind, current_version);
