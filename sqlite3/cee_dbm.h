@@ -22,6 +22,7 @@ struct cee_dbm_db_info{
   bool recreate_flag; /* */
   bool restore_flag; /* */
   bool customize_flag;
+  bool backup_flag;
   int create_version;
   int final_version;
 };
