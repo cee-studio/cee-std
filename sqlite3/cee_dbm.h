@@ -60,5 +60,6 @@ void cee_dbm_db_info2str(struct cee_dbm_db_info *info, size_t buf_size, char *bu
 bool cee_dbm_db_backup(struct cee_dbm_path_info *path_info,
                        struct cee_dbm_db_info *s,
                        const char *db_file_,
-                       const char *restore_data_prefix);
+                       const char *restore_data_prefix,
+                       size_t outfile_cap, char *outfile);
 #endif //CEE_DBM_H

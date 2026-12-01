@@ -348,7 +348,8 @@ void cee_dbm_db_info2str(struct cee_dbm_db_info *info, size_t buf_size, char *bu
 bool cee_dbm_db_backup(struct cee_dbm_path_info *path_info,
                        struct cee_dbm_db_info *s,
                        const char *db_file_,
-                       const char *restore_data_prefix){
+                       const char *restore_data_prefix,
+                       size_t outfile_cap, char *outfile){
   struct cee_sqlite3 log_cs = {0};
   char log[256];
   open_dbm_log(path_info, &log_cs.db);
@@ -376,20 +377,14 @@ bool cee_dbm_db_backup(struct cee_dbm_path_info *path_info,
   add_log(&log_cs, kind, "open", log);
 
   /* backup data */
-  if( restore_data_prefix )
-    snprintf(db_script, sizeof db_script,
-             "%s %s > %s/%s.insert.%d.sql",
-             path_info->dump_insert_script_path,
-             db_file,
-             path_info->data_script_path,
-             restore_data_prefix, current_version);
-  else
-    snprintf(db_script, sizeof db_script,
-             "%s/dump_insert.sh %s > %s/%s.insert.%d.sql",
-             path_info->dump_insert_script_path,
-             db_file,
-             path_info->data_script_path,
-             s->kind, current_version);
+  snprintf(outfile, outfile_cap,
+          "%s.insert.%d.sql", 
+          restore_data_prefix ? restore_data_prefix:s->kind, current_version);
+
+  snprintf(db_script, sizeof db_script,
+          "%s %s > %s/%s",
+          path_info->dump_insert_script_path,
+          db_file, path_info->data_script_path, outfile);
 
   int ret = system(db_script);
   if( ret == 0 )
