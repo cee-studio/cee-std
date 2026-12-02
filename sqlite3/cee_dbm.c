@@ -15,6 +15,8 @@
 #include <libgen.h>
 #include <time.h>
 
+#define LPRINTF(buf, buf_cap, fmt, ...)   snprintf((buf), (buf_cap), "%s:%d "fmt, __FILE__, __LINE__, __VA_ARGS__)
+
 /*
  *
  * the same as "mkdir -p <path>"
@@ -167,7 +169,7 @@ static
 void my_apply_script(char *kind, const char *db_file, const char *script_file, struct cee_sqlite3 *cs){
   char log[64];
   size_t len;
-  snprintf(log, sizeof log, "%s to %s", script_file, db_file);
+  LPRINTF(log, sizeof log, "%s to %s", script_file, db_file);
   add_log(cs, kind, "apply", log);
   char *schema_text = cee_load_whole_file(script_file, &len);
   cee_sqlite3_init_db(NULL, (char *) db_file, schema_text, false);
@@ -202,7 +204,7 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
   else
     snprintf(db_file, sizeof db_file, "%s/%s", path_info->db_file_path, s->file);
 
-  snprintf(log, sizeof log, "%s", db_file);
+  LPRINTF(log, sizeof log, "%s", db_file);
   add_log(&log_cs, kind, "open", log);
 
   char *x, dir[128];
@@ -219,22 +221,22 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
            path_info->schema_script_path, s->kind, s->create_version);
   if( access(db_file, F_OK) == 0 ){
     if( s->recreate_flag ){
-      snprintf(log, sizeof log, "drop all tables of %s to RECREATE a fresh db", db_file);
+      LPRINTF(log, sizeof log, "drop all tables of %s to RECREATE a fresh db", db_file);
       add_log(&log_cs, kind, "recreate", log);
       cee_sqlite3_drop_all_tables(NULL, (char *)db_file);
       my_apply_script(kind, db_file, db_script, &log_cs);
       is_new_db = true;
     }
   }else{
-    snprintf(log, sizeof log, "create a new %s with %s", db_file, db_script);
+    LPRINTF(log, sizeof log, "create a new %s with %s", db_file, db_script);
     add_log(&log_cs, kind, "create", log);
     my_apply_script(kind, db_file, db_script, &log_cs);
     is_new_db = true;
   }
   current_version = get_user_version(db_file);
   s->current_version = current_version;
-  snprintf(log, sizeof log, "user_version %d", current_version);
-  add_log(&log_cs, kind, "open", log);
+  LPRINTF(log, sizeof log, "user_version %d", current_version);
+  add_log(&log_cs, kind, "pragma", log);
 
   /* restore backup data */
   if( is_new_db && s->restore_flag ){
@@ -249,13 +251,11 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
                s->kind, current_version);
 
     if( access(db_script, F_OK) == 0 ){
-      snprintf(log, sizeof log, "run %s to restore data %s",
-               db_script, db_file);
+      LPRINTF(log, sizeof log, "run %s to restore data %s", db_script, db_file);
       add_log(&log_cs, kind, "restore", log);
       my_apply_script(kind, db_file, db_script, &log_cs);
     }else{
-      snprintf(log, sizeof log, "cannot find restoration script %s",
-               db_script);
+      LPRINTF(log, sizeof log, "cannot find restoration script %s", db_script);
       add_log(&log_cs, kind, "restore", log);
     }
 
@@ -265,13 +265,12 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
                s->kind, current_version);
 
       if( access(db_script, F_OK) == 0 ){
-        snprintf(log, sizeof log, "run %s to customize data %s",
+        LPRINTF(log, sizeof log, "run %s to customize data %s",
                  db_script, db_file);
         add_log(&log_cs, kind, "restore", log);
         my_apply_script(kind, db_file, db_script, &log_cs);
       }else{
-        snprintf(log, sizeof log, "cannot find customization script %s",
-                 db_script);
+        LPRINTF(log, sizeof log, "cannot find customization script %s",db_script);
         add_log(&log_cs, kind, "restore", log);
       }
     }
@@ -284,12 +283,12 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
     my_apply_script(kind, db_file, db_script, &log_cs);
     migrated_version = get_user_version(db_file);
     if( migrated_version != current_version ){
-      snprintf(log, sizeof log, "ran %s to migrate %s to version %d",
+      LPRINTF(log, sizeof log, "ran %s to migrate %s to version %d",
                db_script, db_file, migrated_version);
       add_log(&log_cs, kind, "migrate", log);
     }
   }else{
-    snprintf(log, sizeof log, "cannot find %s, no migration", db_script);
+    LPRINTF(log, sizeof log, "cannot find %s, no migration", db_script);
     add_log(&log_cs, kind, "migrate", log);
   }
 
@@ -331,17 +330,17 @@ bool cee_dbm_db_backup(struct cee_dbm_path_info *path_info,
   else
     snprintf(db_file, sizeof db_file, "%s/%s", path_info->db_file_path, s->file);
 
-  snprintf(log, sizeof log, "%s", db_file);
+  LPRINTF(log, sizeof log, "%s", db_file);
   add_log(&log_cs, kind, "open", log);
 
   if( access(db_file, F_OK) != 0 ){
-    snprintf(log, sizeof log, "%s does not exist", db_file);
+    LPRINTF(log, sizeof log, "%s does not exist", db_file);
     add_log(&log_cs, kind, "backup_failed", log);
     return false;
   }
 
   current_version = get_user_version(db_file);
-  snprintf(log, sizeof log, "user_version %d", current_version);
+  LPRINTF(log, sizeof log, "user_version %d", current_version);
   add_log(&log_cs, kind, "open", log);
 
   /* backup data */
