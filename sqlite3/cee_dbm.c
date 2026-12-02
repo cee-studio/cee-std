@@ -293,6 +293,8 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
   }
 
   *db_version = get_user_version(db_file);
+  LPRINTF(log, sizeof log, "user_version %d", *db_version);
+  add_log(&log_cs, kind, "pragma", log);
   sqlite3_close(log_cs.db);
   return is_new_db;
 }
@@ -306,7 +308,7 @@ void cee_dbm_db_info2str(struct cee_dbm_db_info *info, size_t buf_size, char *bu
   size_t offset = 0;
 
   offset = cee_dbm_settings_snprint(buf, buf_size, info);
-  offset += snprintf(buf + offset, buf_size - offset, "current_version:%d, ", info->create_version);
+  offset += snprintf(buf + offset, buf_size - offset, "current_version:%d, ", info->current_version);
   offset += snprintf(buf + offset, buf_size - offset, "final_version:%d, ", info->final_version);
   offset += snprintf(buf + offset, buf_size - offset, "file:%s, ",  info->file);
 }
