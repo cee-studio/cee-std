@@ -17,13 +17,17 @@ struct cee_dbm_path_info{
 typedef char db_file_t[32];
 
 struct cee_dbm_db_info{
+  /* readonly */
   char kind[16];
-  db_file_t file;
   bool recreate_flag; /* */
   bool restore_flag; /* */
   bool customize_flag;
   bool backup_flag;
   int create_version;
+
+  /* updated */
+  db_file_t file;
+  int current_version;
   int final_version;
 };
 

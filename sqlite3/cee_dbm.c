@@ -65,9 +65,11 @@ size_t cee_dbm_path_info_snprint(char *buf, size_t size, struct cee_dbm_path_inf
 size_t cee_dbm_settings_snprint(char *buf, size_t size, struct cee_dbm_db_info *s){
   size_t offset = 0;
   offset += snprintf(buf, size, "kind:%s, ", s->kind);
-  offset += snprintf(buf+offset, size-offset, "create_version:%d, ", s->create_version);
   offset += snprintf(buf+offset, size-offset, "recreate_flag:%s, ", s->recreate_flag ? "true":"false");
   offset += snprintf(buf+offset, size-offset, "restore_flag:%s, ", s->restore_flag ? "true":"false");
+  offset += snprintf(buf+offset, size-offset, "backup_flag:%s, ", s->backup_flag ? "true":"false");
+  offset += snprintf(buf+offset, size-offset, "customize_flag:%s, ", s->customize_flag ? "true":"false");
+  offset += snprintf(buf+offset, size-offset, "create_version:%d, ", s->create_version);
   return offset;
 }
 
@@ -230,6 +232,7 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
     is_new_db = true;
   }
   current_version = get_user_version(db_file);
+  s->current_version = current_version;
   snprintf(log, sizeof log, "user_version %d", current_version);
   add_log(&log_cs, kind, "open", log);
 
@@ -297,56 +300,22 @@ bool cee_dbm_db_init(struct cee_dbm_path_info *path_info,
 
 
 void cee_dbm_path_info2str(struct cee_dbm_path_info *info, size_t buf_size, char *buf){
-  size_t remaining_size = buf_size, n;
-  char *next = buf;
-  n = snprintf(next, remaining_size, "schema_script_path:%s, ",  info->schema_script_path);
-  remaining_size -= n;
-  next += n;
-
-  n = snprintf(next, remaining_size, "data_script_path:%s, ",  info->data_script_path);
-  remaining_size -= n;
-  next += n;
-
-  n = snprintf(next, remaining_size, "db_file_path:%s",  info->db_file_path);
-  remaining_size -= n;
-  next += n;
+  size_t offset = 0;
+  offset += snprintf(buf + offset, buf_size - offset, "schema_script_path:%s, ",  info->schema_script_path);
+  offset += snprintf(buf + offset, buf_size - offset, "data_script_path:%s, ",  info->data_script_path);
+  offset += snprintf(buf + offset, buf_size - offset, "db_file_path:%s",  info->db_file_path);
 }
 
 void cee_dbm_db_info2str(struct cee_dbm_db_info *info, size_t buf_size, char *buf){
-  size_t remaining_size = buf_size, n;
-  char *next = buf;
-  n = snprintf(next, remaining_size, "kind:%s, ",  info->kind);
-  remaining_size -= n;
-  next += n;
-
-  n = snprintf(next, remaining_size, "file:%s, ",  info->file);
-  remaining_size -= n;
-  next += n;
-
-  n = snprintf(next, remaining_size, "recreate_flag:%s, ",
-               info->recreate_flag ? "true":"false");
-  remaining_size -= n;
-  next += n;
-
-  n = snprintf(next, remaining_size, "restore_flag:%s, ",
-               info->restore_flag ? "true":"false");
-  remaining_size -= n;
-  next += n;
-
-  n = snprintf(next, remaining_size, "backup_flag:%s, ",
-               info->backup_flag ? "true":"false");
-  remaining_size -= n;
-  next += n;
-
-  n = snprintf(next, remaining_size, "create_version:%d, ",
-               info->create_version);
-  remaining_size -= n;
-  next += n;
-
-  n = snprintf(next, remaining_size, "final_version:%d",
-               info->final_version);
-  remaining_size -= n;
-  next += n;
+  size_t offset = 0;
+  offset += snprintf(buf + offset, buf_size - offset, "kind:%s, ",  info->kind);
+  offset += snprintf(buf + offset, buf_size - offset, "recreate_flag:%s, ", info->recreate_flag ? "true":"false");
+  offset += snprintf(buf + offset, buf_size - offset, "restore_flag:%s, ", info->restore_flag ? "true":"false");
+  offset += snprintf(buf + offset, buf_size - offset, "backup_flag:%s, ", info->backup_flag ? "true":"false");
+  offset += snprintf(buf + offset, buf_size - offset, "create_version:%d, ", info->create_version);
+  offset += snprintf(buf + offset, buf_size - offset, "current_version:%d, ", info->create_version);
+  offset += snprintf(buf + offset, buf_size - offset, "final_version:%d", info->final_version);
+  offset += snprintf(buf + offset, buf_size - offset, "file:%s, ",  info->file);
 }
 
 
