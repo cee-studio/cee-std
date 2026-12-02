@@ -333,6 +333,11 @@ void cee_dbm_db_info2str(struct cee_dbm_db_info *info, size_t buf_size, char *bu
   remaining_size -= n;
   next += n;
 
+  n = snprintf(next, remaining_size, "backup_flag:%s, ",
+               info->backup_flag ? "true":"false");
+  remaining_size -= n;
+  next += n;
+
   n = snprintf(next, remaining_size, "create_version:%d, ",
                info->create_version);
   remaining_size -= n;
