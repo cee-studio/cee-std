@@ -276,7 +276,7 @@ int cee_sqlite3_insert(struct cee_sqlite3 *cs,
                        struct cee_sqlite3_bind_data *data,
                        char *insert,
                        struct cee_json **status,
-                       char *key, int *id)
+                       char *key, int64_t *id)
 {
   struct cee_state *state = cs->state;
   sqlite3 *db = cs->db;
