@@ -78,6 +78,13 @@ struct cee_sqlite3_bind_info {
 };
 
 
+enum cee_sqlite3_opcode{
+  CEE_SQLITE3_INSERT,
+  CEE_SQLITE3_UPDATE,
+  CEE_SQLITE3_DELETE,
+  CEE_SQLITE3_SELECT,
+};
+
 struct cee_sqlite3_stmt_strs {
   char *table_name;
   char *select_stmt;
@@ -127,7 +134,7 @@ cee_sqlite3_delete(struct cee_sqlite3 *cs,
                    struct cee_sqlite3_bind_data *data,
                    char *delete_sql,
                    struct cee_json **status,
-		   char *key);
+                   char *key);
 
 extern int
 cee_sqlite3_update(struct cee_sqlite3 *cs,
@@ -153,15 +160,15 @@ cee_sqlite3_update_or_insert(struct cee_sqlite3 *cs,
 
 extern int
 cee_sqlite3_select_iter(struct cee_sqlite3 *cs,
-			struct cee_sqlite3_bind_info *info,
-			struct cee_sqlite3_bind_data *data,
-			char *sql,
-			void *cls,
-			int (*f)(void *cls,
-				 struct cee_state *state,
-				 struct cee_sqlite3_bind_info *info,
-				 sqlite3_stmt *stmt),
-			struct cee_json **status);
+            struct cee_sqlite3_bind_info *info,
+            struct cee_sqlite3_bind_data *data,
+            char *sql,
+            void *cls,
+            int (*f)(void *cls,
+                     struct cee_state *state,
+                     struct cee_sqlite3_bind_info *info,
+                     sqlite3_stmt *stmt),
+            struct cee_json **status);
 
 /*
  * the returned value is a json_array
@@ -295,8 +302,8 @@ cee_sqlite3_delete_op(struct cee_sqlite3 *cs,
 
 extern struct cee_sqlite3_db_op*
 new_cee_sqlite3_db_op(struct cee_state *state,
-		      struct cee_sqlite3_db_op *op,
-		      size_t size_of_bind_infos);
+                      struct cee_sqlite3_db_op *op,
+                      size_t size_of_bind_infos);
 
 extern struct cee_sqlite3_bind_info*
 cee_json_to_bind_info(struct cee_json *);
