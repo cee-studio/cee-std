@@ -43,8 +43,10 @@ enum cee_sqlite3_type {
  */
 struct cee_sqlite3_bind_data {
   int index; /* start from 0, it is a help field, it's not used */
-  int i;
-  int64_t i64;
+  union {
+    int i;
+    int64_t i64;
+  };
   char *value;
   size_t size;
   int has_value;
@@ -213,18 +215,6 @@ cee_sqlite3_select1_as(struct cee_sqlite3 *cs,
                        char *sql,
                        struct cee_json **status,
                        char *key);
-
-#if 0
-/*
- * this is used to pass to generic_opcode function
- */
-extern int
-cee_sqlite3_select_wrapper(struct cee_sqlite3 *cs,
-                           struct cee_sqlite3_bind_info *info,
-                           struct cee_sqlite3_bind_data *data,
-                           struct cee_sqlite3_stmt_strs *stmts,
-                           struct cee_json **status);
-#endif
 
 /*
  * the returned value is a json_array if select succeeds,

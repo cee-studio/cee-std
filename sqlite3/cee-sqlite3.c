@@ -1203,3 +1203,94 @@ int cee_sqlite3_detach_db(struct cee_sqlite3 *cs, char *as_name,
   snprintf(buf, size, "detach database '%s';", as_name);
   return sqlite3_exec(cs->db, buf, NULL, NULL, errmsg);
 }
+
+static int match_column(struct cee_sqlite3_bind_info *info, char *col_name) {
+  for( int i = 0; info[i].var_name; i++ ){
+    if( strcmp(col_name, info[i].col_name) == 0 )
+      return i;
+  }
+  return -1;
+}
+
+int
+cee_sqlite3_check(struct cee_sqlite3 *cs,
+                  char *table_name,
+                  struct cee_sqlite3_bind_info *info,
+                  struct cee_sqlite3_bind_data *data,
+                  bool skip_columns,
+                  struct cee_json *status) {
+  struct cee_json * errors = cee_json_array_mk(cs->state, 10);
+  bool has_error = false;
+  for( int i = 0; info[i].var_name; i++ ){
+    if( info[i].index != i ){
+      cee_json_array_append_strf(errors, "info[%d].index is %d", i, info[i].index);
+      has_error = true;
+    }
+    if( data && data[i].index != i ){
+      cee_json_array_append_strf(errors, "data[%d].index is %d", i, data[i].index);
+      has_error = true;
+    }
+  }
+
+  char sql[256];
+  snprintf(sql, sizeof(sql), "SELECT name, type, pk FROM pragma_table_info(?);");
+
+  sqlite3_stmt *stmt;
+  if( sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK ){
+    cee_json_object_set_strf(status, "error", "prepare failed: %s", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  sqlite3_bind_text(stmt, 1, table_name, -1, SQLITE_STATIC);
+
+  while( sqlite3_step(stmt) == SQLITE_ROW ){
+    const unsigned char *col_name = sqlite3_column_text(stmt, 0);
+    int col_type = sqlite3_column_type(stmt, 1);
+    const unsigned char *col_type_str = sqlite3_column_text(stmt, 1);
+
+    int idx = match_column(info, col_name);
+    if( idx < 0 ){
+      if( skip_columns == false ){
+        has_error = true;
+        cee_json_array_append_strf(errors, "missing %s:%s", col_name, col_type_str);
+      }
+      continue;
+    }
+
+    switch( col_type ){
+      case SQLITE_TEXT:
+        if( info[idx].type != CEE_SQLITE3_TEXT ){
+          cee_json_array_append_strf(errors, "info[%d].type should be CEE_SQLITE_TEXT", idx);
+          has_error = true;
+        }
+        break;
+      case SQLITE_FLOAT:
+        cee_json_array_append_strf(errors, "info[%d].type should be CEE_SQLITE_FLOAT", idx);
+        has_error = true;
+        break;
+      case SQLITE_INTEGER:
+        if( info[idx].type != CEE_SQLITE3_INT || info[idx].type != CEE_SQLITE3_INT64 ){
+          cee_json_array_append_strf(errors, "info[%d].type should be CEE_SQLITE_INT", idx);
+          has_error = true;
+        }
+        break;
+      case SQLITE_NULL:
+        cee_json_array_append_strf(errors, "info[%d].type should be CEE_SQLITE_NULL", idx);
+        has_error = true;
+        break;
+      case SQLITE_BLOB:
+        if( info[idx].type != CEE_SQLITE3_BLOB ){
+          cee_json_array_append_strf(errors, "info[%d].type should be CEE_SQLITE_BLOB", idx);
+          has_error = true;
+        }
+        break;
+    }
+  }
+  sqlite3_finalize(stmt);
+
+  if( has_error ){
+    cee_json_object_set(status, "error", errors);
+    return -1;
+  }
+  return 0;
+}
