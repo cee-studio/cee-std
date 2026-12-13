@@ -338,4 +338,12 @@ cee_sqlite3_attach_db(struct cee_sqlite3 *cs, char *db_file, char *as_name,
 extern int
 cee_sqlite3_detach_db(struct cee_sqlite3 *cs, char *as_name,
                       char *buf, size_t size, char **errmsg);
+
+
+int cee_sqlite3_check(struct cee_sqlite3 *cs,
+                      char *table_name,
+                      struct cee_sqlite3_bind_info *info,
+                      struct cee_sqlite3_bind_data *data,
+                      bool skip_columns,
+                      struct cee_json **status_p);
 #endif
