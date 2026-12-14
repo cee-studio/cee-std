@@ -153,18 +153,15 @@ int cee_sqlite3_bind_run_sql(struct cee_sqlite3 *cs,
         else if( stmt_type == INSERT && info[i].not_null ){
           /* use default values for non-null fields */
           switch( info[i].type ){
-          case CEE_SQLITE3_UNDEF:
+          case 0:
             cee_segfault();
-          case CEE_SQLITE3_INT:
-            sqlite3_bind_int(sql_stmt, idx, 0);
-            break;
-          case CEE_SQLITE3_INT64:
+          case SQLITE_INTEGER:
             sqlite3_bind_int64(sql_stmt, idx, 0);
             break;
-          case CEE_SQLITE3_TEXT:
+          case SQLITE_TEXT:
             sqlite3_bind_text(sql_stmt, idx, "", 0, SQLITE_STATIC);
             break;
-          case CEE_SQLITE3_BLOB:
+          case SQLITE_BLOB:
             sqlite3_bind_blob(sql_stmt, idx, "", 0, SQLITE_STATIC);
             break;
           default:
@@ -181,20 +178,17 @@ int cee_sqlite3_bind_run_sql(struct cee_sqlite3 *cs,
         }
 
         switch( info[i].type ){
-        case CEE_SQLITE3_UNDEF:
+        case 0:
           cee_segfault();
-        case CEE_SQLITE3_INT:
-          sqlite3_bind_int(sql_stmt, idx, data_p->i);
-          break;
-        case CEE_SQLITE3_INT64:
+        case SQLITE_INTEGER:
           sqlite3_bind_int64(sql_stmt, idx, data_p->i64);
           break;
-        case CEE_SQLITE3_TEXT:
+        case SQLITE_TEXT:
           sqlite3_bind_text(sql_stmt, idx, data_p->value,
                             data_p->size == 0 ? -1 : data_p->size,
                             SQLITE_STATIC);
           break;
-        case CEE_SQLITE3_BLOB:
+        case SQLITE_BLOB:
           sqlite3_bind_blob(sql_stmt, idx, data_p->value,
                             data_p->size, SQLITE_STATIC);
           break;
@@ -635,24 +629,12 @@ populate_usage(void *ctx, struct cee_str *key, struct cee_json *value) {
       }
 
       switch( info[i].type ){
-      case CEE_SQLITE3_UNDEF:
+      case 0:
         if( p->errors )
           cee_json_array_append_strf(p->errors, "'%s' should not be undef",
                                      info[i].col_name);
         cee_segfault();
-      case CEE_SQLITE3_INT:
-        if( !cee_json_to_intx(value, &data[i].i) ){
-          if( p->used )
-            cee_json_array_append_strf(p->used,"%s", info[i].col_name);
-          data[i].has_value = 1;
-        }else{
-          if( p->errors )
-            cee_json_array_append_strf(p->errors, "'%s' should be int",
-                                       info[i].col_name);
-          return 1;
-        }
-        break;
-      case CEE_SQLITE3_INT64:
+      case SQLITE_INTEGER:
         if( !cee_json_to_i64x(value, &data[i].i64) ){
           if( p->used )
             cee_json_array_append_strf(p->used,"%s", info[i].col_name);
@@ -664,7 +646,7 @@ populate_usage(void *ctx, struct cee_str *key, struct cee_json *value) {
           return 1;
         }
         break;
-      case CEE_SQLITE3_TEXT:
+      case SQLITE_TEXT:
         if( (data[i].value = cee_json_to_str(value)->_) ){
           if( p->used )
             cee_json_array_append_strf(p->used,"%s", info[i].col_name);
@@ -676,7 +658,7 @@ populate_usage(void *ctx, struct cee_str *key, struct cee_json *value) {
           return 1;
         }
         break;
-      case CEE_SQLITE3_BLOB:
+      case SQLITE_BLOB:
         // decode the string as base64 encoding
         cee_json_array_append_strf(p->errors, "'%s' should be blob and is not supported yet",
                                    info[i].col_name);
@@ -1031,11 +1013,11 @@ static int f (void *cxt, struct cee_str *key, struct cee_json *val) {
     case CEE_JSON_I64:
       if ( cee_json_to_intx(val, &info[i].data.i))
         cee_segfault();
-      info[i].type = CEE_SQLITE3_INT;
+      info[i].type = SQLITE_INTEGER;
       break;
     case CEE_JSON_STRING:
       info[i].data.value = cee_json_to_str(val)->_;
-      info[i].type = CEE_SQLITE3_TEXT;
+      info[i].type = SQLITE_TEXT;
       break;
     case CEE_JSON_NULL:
       return 0;
@@ -1123,13 +1105,13 @@ collect_colums_values (void *ctx, struct cee_str *key, struct cee_json *val) {
     return 0;
   case CEE_JSON_STRING:
     p->insert_values = cee_str_catf(p->insert_values, "%c@%s", comma, key->_);
-    info_p->type = CEE_SQLITE3_TEXT;
+    info_p->type = SQLITE_TEXT;
     info_p->data.value = val->value.string->_;
     info_p->data.has_value = 1;
     break;
   case CEE_JSON_I64:
     p->insert_values = cee_str_catf(p->insert_values, "%c@%s", comma, key->_);
-    info_p->type = CEE_SQLITE3_INT64;
+    info_p->type = SQLITE_INTEGER;
     info_p->data.i64 = val->value.boxed->_.i64;
     info_p->data.has_value = 1;
     break;
@@ -1276,28 +1258,28 @@ cee_sqlite3_check(struct cee_sqlite3 *cs,
 
     switch( col_type ){
       case SQLITE_TEXT:
-        if( info[idx].type != CEE_SQLITE3_TEXT ){
-          cee_json_array_append_strf(errors, "info[%d] '%s' should be CEE_SQLITE_TEXT", idx, info[idx].col_name);
+        if( info[idx].type != SQLITE_TEXT ){
+          cee_json_array_append_strf(errors, "info[%d] '%s' should be SQLITE_TEXT", idx, info[idx].col_name);
           has_error = true;
         }
         break;
       case SQLITE_FLOAT:
-        cee_json_array_append_strf(errors, "info[%d] '%s' should be CEE_SQLITE_FLOAT", idx, info[idx].col_name);
+        cee_json_array_append_strf(errors, "info[%d] '%s' should be SQLITE_FLOAT", idx, info[idx].col_name);
         has_error = true;
         break;
       case SQLITE_INTEGER:
-        if( info[idx].type != CEE_SQLITE3_INT && info[idx].type != CEE_SQLITE3_INT64 ){
-          cee_json_array_append_strf(errors, "info[%d] '%s' should be CEE_SQLITE_INT or CEE_SQLITE_INT64", idx, info[idx].col_name);
+        if( info[idx].type != SQLITE_INTEGER ){
+          cee_json_array_append_strf(errors, "info[%d] '%s' should be SQLITE_INTEGER", idx, info[idx].col_name);
           has_error = true;
         }
         break;
       case SQLITE_NULL:
-        cee_json_array_append_strf(errors, "info[%d] '%s' should be CEE_SQLITE_NULL", idx, info[idx].col_name);
+        cee_json_array_append_strf(errors, "info[%d] '%s' should be SQLITE_NULL", idx, info[idx].col_name);
         has_error = true;
         break;
       case SQLITE_BLOB:
-        if( info[idx].type != CEE_SQLITE3_BLOB ){
-          cee_json_array_append_strf(errors, "info[%d] '%s' should be CEE_SQLITE_BLOB", idx, info[idx].col_name);
+        if( info[idx].type != SQLITE_BLOB ){
+          cee_json_array_append_strf(errors, "info[%d] '%s' should be SQLITE_BLOB", idx, info[idx].col_name);
           has_error = true;
         }
         break;

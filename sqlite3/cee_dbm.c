@@ -147,9 +147,9 @@ void open_dbm_log(struct cee_dbm_path_info *path_info, sqlite3 **db){
 
 void add_log(struct cee_sqlite3 *cs, char *kind, char *action, char *row){
   static struct cee_sqlite3_bind_info info[] = {
-    {.var_name = "@kind", .col_name = "kind", .type = CEE_SQLITE3_TEXT },
-    {.var_name = "@action", .col_name = "action", .type = CEE_SQLITE3_TEXT },
-    {.var_name = "@info", .col_name = "info", .type = CEE_SQLITE3_TEXT },
+    {.var_name = "@kind", .col_name = "kind", .type = SQLITE_TEXT },
+    {.var_name = "@action", .col_name = "action", .type = SQLITE_TEXT },
+    {.var_name = "@info", .col_name = "info", .type = SQLITE_TEXT },
     {.var_name = NULL, }
   };
   struct cee_sqlite3_bind_data data[] = {

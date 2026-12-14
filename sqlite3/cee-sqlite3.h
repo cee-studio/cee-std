@@ -30,14 +30,6 @@ extern void cee_sqlite3_init_db(sqlite3 **db_p, char *db_file, char *sqlstmts, b
 
 extern void cee_sqlite3_drop_all_tables(sqlite3 **db_p, char *dbname);
 
-enum cee_sqlite3_type {
-  CEE_SQLITE3_UNDEF = 0,
-  CEE_SQLITE3_TEXT,
-  CEE_SQLITE3_INT,
-  CEE_SQLITE3_INT64,
-  CEE_SQLITE3_BLOB
-};
-  
 /*
  * the value of binding data
  */
@@ -58,7 +50,7 @@ struct cee_sqlite3_bind_info {
   char *var_name; /* name for the binding variable */
   char *col_name; /* db column name or json key name */
   //char *key; /* key of key/value pair, used to bind value to sql variable */
-  enum cee_sqlite3_type type;
+  int type;
   struct cee_sqlite3_bind_data data; /* default data is used if external data is not provided */
   bool no_update; /* dont update this field if it's true, it's only effective for update */
   /* 
