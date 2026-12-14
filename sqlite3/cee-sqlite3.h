@@ -106,7 +106,7 @@ struct cee_sqlite3_stmt_strs {
 
 };
 
-#define cee_sqlite3_bind_run_sql(cs,info,data,ret) cee_sqlite3_bind_run_sql_ext(cs,info,data,NULL,ret)
+#define cee_sqlite3_bind_run_sql(cs,info,data,sql,ret) cee_sqlite3_bind_run_sql_ext(cs,info,data,sql,NULL,ret)
 
 int
 cee_sqlite3_bind_run_sql_ext(struct cee_sqlite3 *cs,
