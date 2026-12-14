@@ -34,23 +34,22 @@ extern void cee_sqlite3_drop_all_tables(sqlite3 **db_p, char *dbname);
  * the value of binding data
  */
 struct cee_sqlite3_bind_data {
-  int index; /* start from 0, it is a help field, it's not used */
+  int i; /* start from 0, it is a help field, it's not used */
   union {
-    int i;
-    int64_t i64;
+    int64_t val64;
+    char *text;
   };
-  char *value;
   size_t size;
   int has_value;
   int is_null;
 };
 
 struct cee_sqlite3_bind_info {
-  int index; /* start from 0, it is a help field, it's not used */
-  char *var_name; /* name for the binding variable */
-  char *col_name; /* db column name or json key name */
+  int i; /* start from 0, it is a help field, it's not used */
+  char *v; /* name for the binding variable */
+  char *c; /* db column name or json key name */
   //char *key; /* key of key/value pair, used to bind value to sql variable */
-  int type;
+  int t;
   struct cee_sqlite3_bind_data data; /* default data is used if external data is not provided */
   bool no_update; /* dont update this field if it's true, it's only effective for update */
   /* 

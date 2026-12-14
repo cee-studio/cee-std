@@ -15,7 +15,7 @@ static int join_one (void *ctx, void *elem, int idx) {
   struct cee_json *one = elem;
 
   int i;
-  for( i = 0; info[i].var_name; i++ ){
+  for( i = 0; info[i].v; i++ ){
     item = NULL;
     if( data && data[i].has_value )
       item = data + i;
@@ -24,34 +24,32 @@ static int join_one (void *ctx, void *elem, int idx) {
 
     if( item == NULL ) continue;
 
-    struct cee_json *value = cee_json_object_get(elem, info[i].col_name);
+    struct cee_json *value = cee_json_object_get(elem, info[i].c);
     if( value == NULL ){
       cee_json_object_set_strf(one, "error", "cannot find json key %s for %s",
-                               info[i].col_name, info[i].var_name);
+                               info[i].c, info[i].v);
       return 1; /* stop */
     }
     switch( value->t ){
       case CEE_JSON_I64:
         if( cee_json_to_intx(value, &item->i) ){
           cee_json_object_set_strf(
-            one, "error", "failed to convert json key %s's value to int",
-            info[i].col_name);
+            one, "error", "failed to convert json key %s's value to int", info[i].c);
           return 1; /* stop */
         }
         break; /* switch */
       case CEE_JSON_STRING:
-        item->value = cee_json_to_str(value)->_;
+        item->text = cee_json_to_str(value)->_;
         break; /* switch */
       case CEE_JSON_NULL:
         cee_json_object_set_strf(
-          one, "error", "unsupported json key %s's value is null",
-          info[i].col_name);
+          one, "error", "unsupported json key %s's value is null", info[i].c);
         return 1; /* stop */
       default:
         /* change to unspported type errors */
         cee_json_object_set_strf(
           one, "error", "unsupported json key %s's value type %d",
-          info[i].col_name, value->t);
+          info[i].c, value->t);
         return 1; /* stop */
     }
   }

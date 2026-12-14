@@ -147,15 +147,15 @@ void open_dbm_log(struct cee_dbm_path_info *path_info, sqlite3 **db){
 
 void add_log(struct cee_sqlite3 *cs, char *kind, char *action, char *row){
   static struct cee_sqlite3_bind_info info[] = {
-    {.var_name = "@kind", .col_name = "kind", .type = SQLITE_TEXT },
-    {.var_name = "@action", .col_name = "action", .type = SQLITE_TEXT },
-    {.var_name = "@info", .col_name = "info", .type = SQLITE_TEXT },
-    {.var_name = NULL, }
+    {.v = "@kind", .c = "kind", .t = SQLITE_TEXT },
+    {.v = "@action", .c = "action", .t = SQLITE_TEXT },
+    {.v = "@info", .c = "info", .t = SQLITE_TEXT },
+    {.v = NULL, }
   };
   struct cee_sqlite3_bind_data data[] = {
-    { .value = kind, .has_value = 1 },
-    { .value = action, .has_value = 1 },
-    { .value = row, .has_value = 1 },
+    { .text = kind, .has_value = 1 },
+    { .text = action, .has_value = 1 },
+    { .text = row, .has_value = 1 },
   };
   int ret = cee_sqlite3_insert(cs, info, data,
                                "insert into log "
