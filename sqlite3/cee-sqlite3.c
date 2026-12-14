@@ -103,12 +103,12 @@ void cee_sqlite3_init(struct cee_sqlite3 *x, char *db_name, char *db_path,
   x->db = db;
 }
 
-int cee_sqlite3_bind_run_sql(struct cee_sqlite3 *cs,
-                             struct cee_sqlite3_bind_info *info,
-                             struct cee_sqlite3_bind_data *data,
-                             char *sql,
-                             sqlite3_stmt **sql_stmt_pp,
-                             struct cee_json **ret){
+int cee_sqlite3_bind_run_sql_ext(struct cee_sqlite3 *cs,
+                                 struct cee_sqlite3_bind_info *info,
+                                 struct cee_sqlite3_bind_data *data,
+                                 char *sql,
+                                 sqlite3_stmt **sql_stmt_pp,
+                                 struct cee_json **ret){
   struct cee_state *state = cs->state;
   sqlite3 *db = cs->db;
   sqlite3_stmt *sql_stmt;
@@ -238,7 +238,7 @@ int cee_sqlite3_update_or_insert(struct cee_sqlite3 *cs,
   struct cee_json *result = NULL;
   accept_result(state, status, &result);
   
-  rc = cee_sqlite3_bind_run_sql(cs, info, data, stmts->select_stmt, NULL, status);
+  rc = cee_sqlite3_bind_run_sql(cs, info, data, stmts->select_stmt, status);
   if( rc == SQLITE_ROW ){
     char *update = stmts->update_stmt ? stmts->update_stmt : stmts->update_stmt_x;
     if( !update ){
@@ -248,12 +248,12 @@ int cee_sqlite3_update_or_insert(struct cee_sqlite3 *cs,
       }
       cee_segfault();
     }
-    rc = cee_sqlite3_bind_run_sql(cs, info, data, update, NULL, status);
+    rc = cee_sqlite3_bind_run_sql(cs, info, data, update, status);
     if( rc != SQLITE_DONE )
       cee_json_set_error(status, "SQL:%s:[%d]'%s' -> %s", cs->db_name, rc, update, sqlite3_errmsg(db));
   }else{
     char *insert = stmts->insert_dynamic ? stmts->insert_stmt_x : stmts->insert_stmt;
-    rc = cee_sqlite3_bind_run_sql(cs, info, data, insert, NULL, status);
+    rc = cee_sqlite3_bind_run_sql(cs, info, data, insert, status);
     if( rc != SQLITE_DONE )
       cee_json_set_error(status, "SQL:%s:[%d]'%s' -> %s",
                          cs->db_name, rc, insert, sqlite3_errmsg(db));
@@ -278,7 +278,7 @@ int cee_sqlite3_insert(struct cee_sqlite3 *cs,
   struct cee_json *result = NULL;
 
   accept_result(state, status, &result);
-  rc = cee_sqlite3_bind_run_sql(cs, info, data, insert, NULL, status);
+  rc = cee_sqlite3_bind_run_sql(cs, info, data, insert, status);
   if( rc != SQLITE_DONE )
     cee_json_set_error(status, "SQL:%s:[%d]'%s' -> %s", cs->db_name, rc, insert, sqlite3_errmsg(db));
   else if( result ){
@@ -307,7 +307,7 @@ int cee_sqlite3_delete(struct cee_sqlite3 *cs,
   struct cee_json *result = NULL;
 
   accept_result(state, status, &result);
-  rc = cee_sqlite3_bind_run_sql(cs, info, data, delete_sql, NULL, status);
+  rc = cee_sqlite3_bind_run_sql(cs, info, data, delete_sql, status);
   if( rc != SQLITE_DONE )
     cee_json_set_error(status, "SQL:%s:[%d]'%s' -> %s",
 		       cs->db_name, rc, delete_sql, sqlite3_errmsg(db));
@@ -345,7 +345,7 @@ int cee_sqlite3_update_if_exists(struct cee_sqlite3 *cs,
 
   accept_result(cs->state, status, &result);
 
-  rc = cee_sqlite3_bind_run_sql(cs, info, data, stmts->select_stmt, NULL, status);
+  rc = cee_sqlite3_bind_run_sql(cs, info, data, stmts->select_stmt, status);
   if( rc == SQLITE_ROW ){
     char *update = stmts->update_stmt ? stmts->update_stmt : stmts->update_stmt_x;
     if( !update ){
@@ -355,7 +355,7 @@ int cee_sqlite3_update_if_exists(struct cee_sqlite3 *cs,
       }
       cee_segfault();
     }
-    rc = cee_sqlite3_bind_run_sql(cs, info, data, update, NULL, status);
+    rc = cee_sqlite3_bind_run_sql(cs, info, data, update, status);
     if( rc != SQLITE_DONE )
       cee_json_set_error(status, "SQL:%s:[%d]'%s' -> %s",
                          cs->db_name, rc, update, sqlite3_errmsg(db));
@@ -412,7 +412,7 @@ int cee_sqlite3_select_iter(struct cee_sqlite3 *cs,
   sqlite3_stmt *stmt = NULL;
   struct cee_json *result = NULL, *my_status = NULL;
   
-  int rc = cee_sqlite3_bind_run_sql(cs, info, data, sql, &stmt, &my_status);
+  int rc = cee_sqlite3_bind_run_sql_ext(cs, info, data, sql, &stmt, &my_status);
   if( rc != SQLITE_ROW && rc != SQLITE_DONE ){
     if( status ){
       accept_result(state, status, &result);
@@ -578,7 +578,7 @@ int cee_sqlite3_select1_or_insert(struct cee_sqlite3 *cs,
 
   accept_result(state, status, &result);
   char *insert = stmts->insert_dynamic ? stmts->insert_stmt_x : stmts->insert_stmt;  
-  rc = cee_sqlite3_bind_run_sql(cs, info, data, insert, NULL, status);
+  rc = cee_sqlite3_bind_run_sql(cs, info, data, insert, status);
 
   if( rc != SQLITE_DONE )
     cee_json_set_error(status, "SQL:%s:[%d]'%s' -> %s",
