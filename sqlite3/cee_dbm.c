@@ -137,10 +137,10 @@ void open_dbm_log(struct cee_dbm_path_info *path_info, sqlite3 **db){
   snprintf(db_file, sizeof db_file, "%s/cee_dbm_log.db", path_info->db_file_path);
   cee_sqlite3_init_db(db, db_file,
                       "create table if not exists log("
-                      "kind TEXT NOT NULL,"
-                      "action TEXT NOT NULL,"
-                      "info TEXT NOT NULL,"
-                      "created DATETIME DEFAULT CURRENT_TIMESTAMP);",
+                      "kind text not null,"
+                      "action text not null,"
+                      "info text not nulL,"
+                      "created datetime default current_timestamp);",
                       true);
   return;
 }
