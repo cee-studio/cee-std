@@ -38,6 +38,7 @@ struct cee_sqlite3_bind_data {
   union {
     int64_t val64;
     char *text;
+    char *blob;
   };
   size_t size;
   int has_value;
