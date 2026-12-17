@@ -1,6 +1,8 @@
 #ifndef CEE_JSON_AMALGAMATION
+#define _POSIX_SOURCE
 #include "cee-json.h"
 #include <stdlib.h>
+#include <stdio.h>
 #include "cee.h"
 #include <string.h>
 #include <errno.h>
@@ -132,9 +134,9 @@ bool cee_json_to_strn (struct cee_json *p, char **start_p, size_t *size_p) {
   }
 }
 
-union cee_primitive * cee_json_to_boxed (struct cee_json *p) {
+union cee_primitive * cee_json_to_primitive (struct cee_json *p) {
   if (p->t == CEE_JSON_U64 || p->t == CEE_JSON_I64 || p->t == CEE_JSON_DOUBLE)
-    return p->boxed;
+    return p->primitive;
   else
     return NULL;
 }
@@ -162,7 +164,7 @@ int cee_json_empty(struct cee_json *p) {
 
 int cee_json_to_doublex (struct cee_json *p, double *r) {
   if (p->t == CEE_JSON_DOUBLE) {
-    *r = cee_primitive_to_double(p->boxed);
+    *r = cee_primitive_to_double(p->primitive);
     return 0;
   }
   else
@@ -171,7 +173,7 @@ int cee_json_to_doublex (struct cee_json *p, double *r) {
 
 int cee_json_to_intx (struct cee_json *p, int *r) {
   if (p->t == CEE_JSON_I64) {
-    *r = (int)cee_primitive_to_i64(p->boxed);
+    *r = (int)cee_primitive_to_i64(p->primitive);
     return 0;
   }
   else
@@ -180,7 +182,7 @@ int cee_json_to_intx (struct cee_json *p, int *r) {
 
 int cee_json_to_i64x (struct cee_json *p, int64_t *r) {
   if (p->t == CEE_JSON_I64) {
-    *r = cee_primitive_to_i64(p->boxed);
+    *r = cee_primitive_to_i64(p->primitive);
     return 0;
   }
   else
@@ -189,7 +191,7 @@ int cee_json_to_i64x (struct cee_json *p, int64_t *r) {
 
 int cee_json_to_u64x (struct cee_json *p, uint64_t *r) {
   if (p->t == CEE_JSON_U64) {
-    *r = cee_primitive_to_u64(p->boxed);
+    *r = cee_primitive_to_u64(p->primitive);
     return 0;
   }
   else

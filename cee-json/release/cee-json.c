@@ -49,14 +49,16 @@ struct cee_json {
     struct cee_singleton * null;
     struct cee_singleton * undefined;
     struct cee_singleton * boolean;
-    union cee_primitive     * boxed;
+    union cee_primitive  * primitive;
     struct cee_str       * string;
     struct cee_block     * blob;
     struct cee_list      * array;
     struct cee_map       * object;
+    struct {
+      char *buf;
+      size_t buf_size;
+    };
   };
-  char *buf;
-  size_t buf_size;
 };
 
 enum cee_json_fmt {
@@ -97,7 +99,7 @@ extern struct cee_json * cee_map_to_json (struct cee_map *v);
 
 extern struct cee_list * cee_json_to_array (struct cee_json *);
 extern struct cee_map * cee_json_to_object (struct cee_json *);
-extern union cee_primitive * cee_json_to_boxed (struct cee_json *);
+extern union cee_primitive * cee_json_to_primitive (struct cee_json *);
 extern struct cee_str* cee_json_to_str (struct cee_json *);
 extern bool cee_json_to_strn(struct cee_json *p, char **start_p, size_t *size_p);
 extern struct cee_block* cee_json_to_blob (struct cee_json *);
@@ -363,9 +365,9 @@ bool cee_json_to_strn (struct cee_json *p, char **start_p, size_t *size_p) {
   }
 }
 
-union cee_primitive * cee_json_to_boxed (struct cee_json *p) {
+union cee_primitive * cee_json_to_primitive (struct cee_json *p) {
   if (p->t == CEE_JSON_U64 || p->t == CEE_JSON_I64 || p->t == CEE_JSON_DOUBLE)
-    return p->boxed;
+    return p->primitive;
   else
     return NULL;
 }
@@ -393,7 +395,7 @@ int cee_json_empty(struct cee_json *p) {
 
 int cee_json_to_doublex (struct cee_json *p, double *r) {
   if (p->t == CEE_JSON_DOUBLE) {
-    *r = cee_primitive_to_double(p->boxed);
+    *r = cee_primitive_to_double(p->primitive);
     return 0;
   }
   else
@@ -402,7 +404,7 @@ int cee_json_to_doublex (struct cee_json *p, double *r) {
 
 int cee_json_to_intx (struct cee_json *p, int *r) {
   if (p->t == CEE_JSON_I64) {
-    *r = (int)cee_primitive_to_i64(p->boxed);
+    *r = (int)cee_primitive_to_i64(p->primitive);
     return 0;
   }
   else
@@ -411,7 +413,7 @@ int cee_json_to_intx (struct cee_json *p, int *r) {
 
 int cee_json_to_i64x (struct cee_json *p, int64_t *r) {
   if (p->t == CEE_JSON_I64) {
-    *r = cee_primitive_to_i64(p->boxed);
+    *r = cee_primitive_to_i64(p->primitive);
     return 0;
   }
   else
@@ -420,7 +422,7 @@ int cee_json_to_i64x (struct cee_json *p, int64_t *r) {
 
 int cee_json_to_u64x (struct cee_json *p, uint64_t *r) {
   if (p->t == CEE_JSON_U64) {
-    *r = cee_primitive_to_u64(p->boxed);
+    *r = cee_primitive_to_u64(p->primitive);
     return 0;
   }
   else
@@ -1693,9 +1695,9 @@ ssize_t cee_json_snprint (struct cee_state *st, char *buf, size_t size, struct c
       case CEE_JSON_U64:
         {
           pad(&offset, buf, ccnt, f);
-          incr = cee_primitive_snprint (NULL, 0, cee_json_to_boxed(cur_json));
+          incr = cee_primitive_snprint (NULL, 0, cee_json_to_primitive(cur_json));
           if (buf)
-            cee_primitive_snprint (buf+offset, incr+1/*\0*/, cee_json_to_boxed(cur_json));
+            cee_primitive_snprint (buf+offset, incr+1/*\0*/, cee_json_to_primitive(cur_json));
           offset+=incr;
           if (ccnt->more_siblings)
             delimiter(&offset, buf, f, ccnt, ',');

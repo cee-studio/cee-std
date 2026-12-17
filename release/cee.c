@@ -583,6 +583,7 @@ enum cee_primitive_type {
   cee_primitive_i16,
   cee_primitive_i8
 };
+
 union cee_primitive {
   double   f64;
   float    f32;
@@ -626,23 +627,7 @@ extern int8_t   cee_primitive_to_i8(union cee_primitive * x);
  * number of bytes needed to print out the value
  */
 extern size_t cee_primitive_snprint(char * buf, size_t size, union cee_primitive *p);
-  
-union cee_tagged_ptr {
-  void * _;
-  struct cee_str       * str;
-  struct cee_set       * set;
-  struct cee_list      * list;
-  struct cee_map       * map;
-  struct cee_dict      * dict;
-  struct cee_tuple     * tuple;
-  struct cee_triple    * triple;
-  struct cee_quadruple * quadruple;
-  struct cee_block     * block;
-  union cee_primitive     * boxed;
-  struct cee_singleton * singleton;
-  struct cee_stack     * stack;
-  struct cee_tagged    * tagged;
-};
+
 
 
 /*
@@ -651,9 +636,25 @@ union cee_tagged_ptr {
  */
 struct cee_tagged {
   cee_tag_t tag;
-  union cee_tagged_ptr ptr;
-  char *buf;
-  size_t buf_size;
+  union {
+    struct cee_str       * str;
+    struct cee_set       * set;
+    struct cee_list      * list;
+    struct cee_map       * map;
+    struct cee_dict      * dict;
+    struct cee_tuple     * tuple;
+    struct cee_triple    * triple;
+    struct cee_quadruple * quadruple;
+    struct cee_block     * block;
+    union cee_primitive  * primitive;
+    struct cee_singleton * singleton;
+    struct cee_stack     * stack;
+    struct cee_tagged    * tagged;
+    struct {
+      char *buf;
+      size_t buf_size;
+    };
+  };
 };
 
 /*
@@ -3929,14 +3930,14 @@ static void _cee_tagged_trace (void * v, enum cee_trace_action ta) {
       free(m);
       break;
     case CEE_TRACE_DEL_FOLLOW:
-      cee_del_e(m->del_policy, m->_.ptr._);
+      cee_del_e(m->del_policy, (void*)m->_.str);
       _cee_tagged_de_chain(m);
       free(m);
       break;
     case CEE_TRACE_MARK:
     default:
       m->cs.gc_mark = ta - CEE_TRACE_MARK;
-      cee_trace(m->_.ptr._, ta);
+      cee_trace((void*)m->_.str, ta);
       break;
   }
 }
@@ -3952,7 +3953,7 @@ struct cee_tagged * cee_tagged_mk_e (struct cee_state * st, enum cee_del_policy 
   b->cs.mem_block_size = mem_block_size;
 
   b->_.tag = tag;
-  b->_.ptr._ = p;
+  b->_.str = p;
   b->del_policy = o;
   if( p )
     cee_incr_indegree(o, p);

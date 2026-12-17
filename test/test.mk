@@ -4,7 +4,7 @@ CC ?= gcc
 SRC   = $(wildcard *.c)
 EXES  = $(SRC:%.c=%.out)
 
-CFLAGS := -std=c99 -fno-exceptions -g -I$(TOP)/ -I$(TOP)/cee-utils -static
+CFLAGS := -m32 -std=c99 -fno-exceptions -g -I$(TOP)/ -I$(TOP)/cee-utils -static
 
 ifeq ($(LCOV),1)
 	CFLAGS  += --coverage

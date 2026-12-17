@@ -25,14 +25,14 @@ static void S(trace) (void * v, enum cee_trace_action ta) {
       free(m);
       break;
     case CEE_TRACE_DEL_FOLLOW:
-      cee_del_e(m->del_policy, m->_.ptr._);
+      cee_del_e(m->del_policy, (void*)m->_.str);
       S(de_chain)(m);
       free(m);
       break;
     case CEE_TRACE_MARK:
     default:
       m->cs.gc_mark = ta - CEE_TRACE_MARK;
-      cee_trace(m->_.ptr._, ta);
+      cee_trace((void*)m->_.str, ta);
       break;
   }
 }
@@ -48,7 +48,7 @@ struct cee_tagged * cee_tagged_mk_e (struct cee_state * st, enum cee_del_policy 
   b->cs.mem_block_size = mem_block_size;
   
   b->_.tag = tag;
-  b->_.ptr._ = p;
+  b->_.str = p;
   b->del_policy = o;
   if( p )
     cee_incr_indegree(o, p);

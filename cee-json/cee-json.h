@@ -35,14 +35,16 @@ struct cee_json {
     struct cee_singleton * null;
     struct cee_singleton * undefined;
     struct cee_singleton * boolean;
-    union cee_primitive  * boxed;
+    union cee_primitive  * primitive;
     struct cee_str       * string;
     struct cee_block     * blob;
     struct cee_list      * array;
     struct cee_map       * object;
+    struct {
+      char *buf;
+      size_t buf_size;
+    };
   };
-  char *buf;
-  size_t buf_size;
 };
 
 enum cee_json_fmt {
@@ -83,7 +85,7 @@ extern struct cee_json * cee_map_to_json (struct cee_map *v);
 
 extern struct cee_list * cee_json_to_array (struct cee_json *);
 extern struct cee_map * cee_json_to_object (struct cee_json *);
-extern union cee_primitive * cee_json_to_boxed (struct cee_json *);
+extern union cee_primitive * cee_json_to_primitive (struct cee_json *);
 extern struct cee_str* cee_json_to_str (struct cee_json *);
 extern bool cee_json_to_strn(struct cee_json *p, char **start_p, size_t *size_p);
 extern struct cee_block* cee_json_to_blob (struct cee_json *);

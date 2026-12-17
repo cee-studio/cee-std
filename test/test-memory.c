@@ -26,8 +26,8 @@ void add_n_list(struct cee_state *st, unsigned n_append, void **p_root)
   for (unsigned i=0, j=0; i < n_append; ++i, ++j) {
     switch (j) {
     case 0: cee_list_append(list, cee_str_mk(st, "%u", i)); break;
-    case 1: cee_list_append(list, cee_tagged_mk(st, FLOAT, cee_boxed_from_float(st, 1.0f * i))); break;
-    case 2: cee_list_append(list, cee_tagged_mk(st, INT32, cee_boxed_from_i32(st, i))); break;
+    case 1: cee_list_append(list, cee_tagged_mk(st, FLOAT, cee_primitive_from_float(st, 1.0f * i))); break;
+    case 2: cee_list_append(list, cee_tagged_mk(st, INT32, cee_primitive_from_i32(st, i))); break;
     case 3: cee_list_append(list, cee_tagged_mk(st, STRING, cee_str_mk(st, "%u", i))); j=0; break;
     }
   }
@@ -51,10 +51,10 @@ void add_n_map(struct cee_state *st, unsigned n_append, void **p_root)
   for (unsigned i=0, j=0; i < n_append; ++i, ++j) {
     struct cee_str *key = cee_str_mk(st, "%u", i);
     switch (j) {
-    case 0: cee_map_add(map, key, cee_boxed_from_i32(st, i)); break;
+    case 0: cee_map_add(map, key, cee_primitive_from_i32(st, i)); break;
     case 1: cee_map_add(map, key, cee_str_mk(st, "hello %u", i)); break;
-    case 2: cee_map_add(map, key, cee_tagged_mk(st, FLOAT, cee_boxed_from_float(st, 1.0f * i))); break;
-    case 3: cee_map_add(map, key, cee_tagged_mk(st, INT32, cee_boxed_from_i32(st, i))); break;
+    case 2: cee_map_add(map, key, cee_tagged_mk(st, FLOAT, cee_primitive_from_float(st, 1.0f * i))); break;
+    case 3: cee_map_add(map, key, cee_tagged_mk(st, INT32, cee_primitive_from_i32(st, i))); break;
     case 4: cee_map_add(map, key, cee_tagged_mk(st, STRING, cee_str_mk(st, "%u", i))); j = 0; break;
     }
   }
@@ -67,10 +67,10 @@ void add_n_stack(struct cee_state *st, unsigned n_append, void **p_root)
   struct cee_stack *s = cee_stack_mk(st, 100);
   for (unsigned i=0, j=0; i < n_append; ++i, ++j) {
     switch (j) {
-    case 0: cee_stack_push(s, cee_boxed_from_i32(st, i)); break;
+    case 0: cee_stack_push(s, cee_primitive_from_i32(st, i)); break;
     case 1: cee_stack_push(s, cee_str_mk(st, "hello %u", i)); break;
-    case 2: cee_stack_push(s, cee_tagged_mk(st, FLOAT, cee_boxed_from_float(st, 1.0f * i))); break;
-    case 3: cee_stack_push(s, cee_tagged_mk(st, INT32, cee_boxed_from_i32(st, i))); break;
+    case 2: cee_stack_push(s, cee_tagged_mk(st, FLOAT, cee_primitive_from_float(st, 1.0f * i))); break;
+    case 3: cee_stack_push(s, cee_tagged_mk(st, INT32, cee_primitive_from_i32(st, i))); break;
     case 4: cee_stack_push(s, cee_tagged_mk(st, STRING, cee_str_mk(st, "%u", i))); j = 0; break;
     }
   }
@@ -84,10 +84,10 @@ void add_n_dict(struct cee_state *st, unsigned n_append, void **p_root)
   for (unsigned i=0, j=0; i < n_append; ++i, ++j) {
     char *key = cee_str_mk(st, "%u", i)->_;
     switch (j) {
-    case 0: cee_dict_add(dict, key, cee_boxed_from_i32(st, i)); break;
+    case 0: cee_dict_add(dict, key, cee_primitive_from_i32(st, i)); break;
     case 1: cee_dict_add(dict, key, cee_str_mk(st, "hello %u", i)); break;
-    case 2: cee_dict_add(dict, key, cee_tagged_mk(st, FLOAT, cee_boxed_from_float(st, 1.0f * i))); break;
-    case 3: cee_dict_add(dict, key, cee_tagged_mk(st, INT32, cee_boxed_from_i32(st, i))); break;
+    case 2: cee_dict_add(dict, key, cee_tagged_mk(st, FLOAT, cee_primitive_from_float(st, 1.0f * i))); break;
+    case 3: cee_dict_add(dict, key, cee_tagged_mk(st, INT32, cee_primitive_from_i32(st, i))); break;
     case 4: cee_dict_add(dict, key, cee_tagged_mk(st, STRING, cee_str_mk(st, "%u", i))); j = 0; break;
     }
   }

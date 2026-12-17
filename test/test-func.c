@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <float.h>
+#include <math.h>
 
 #include "release/cee.c"
 #include "greatest.h"
@@ -23,24 +24,24 @@ TEST boxed__compare_values_by_type(void)
 {
   struct cee_state *st = cee_state_mk(10);
 
-  ASSERT_EQ(INT8_MAX, cee_boxed_to_i8(cee_boxed_from_i8(st, INT8_MAX)));
-  ASSERT_EQ(INT8_MIN, cee_boxed_to_i8(cee_boxed_from_i8(st, INT8_MIN)));
-  ASSERT_EQ(INT16_MAX, cee_boxed_to_i16(cee_boxed_from_i16(st, INT16_MAX)));
-  ASSERT_EQ(INT16_MIN, cee_boxed_to_i16(cee_boxed_from_i16(st, INT16_MIN)));
-  ASSERT_EQ(INT32_MAX, cee_boxed_to_i32(cee_boxed_from_i32(st, INT32_MAX)));
-  ASSERT_EQ(INT32_MIN, cee_boxed_to_i32(cee_boxed_from_i32(st, INT32_MIN)));
-  ASSERT_EQ(INT64_MAX, cee_boxed_to_i64(cee_boxed_from_i64(st, INT64_MAX)));
-  ASSERT_EQ(INT64_MIN, cee_boxed_to_i64(cee_boxed_from_i64(st, INT64_MIN)));
+  ASSERT_EQ(INT8_MAX, cee_primitive_to_i8(cee_primitive_from_i8(st, INT8_MAX)));
+  ASSERT_EQ(INT8_MIN, cee_primitive_to_i8(cee_primitive_from_i8(st, INT8_MIN)));
+  ASSERT_EQ(INT16_MAX, cee_primitive_to_i16(cee_primitive_from_i16(st, INT16_MAX)));
+  ASSERT_EQ(INT16_MIN, cee_primitive_to_i16(cee_primitive_from_i16(st, INT16_MIN)));
+  ASSERT_EQ(INT32_MAX, cee_primitive_to_i32(cee_primitive_from_i32(st, INT32_MAX)));
+  ASSERT_EQ(INT32_MIN, cee_primitive_to_i32(cee_primitive_from_i32(st, INT32_MIN)));
+  ASSERT_EQ(INT64_MAX, cee_primitive_to_i64(cee_primitive_from_i64(st, INT64_MAX)));
+  ASSERT_EQ(INT64_MIN, cee_primitive_to_i64(cee_primitive_from_i64(st, INT64_MIN)));
 
-  ASSERT_EQ(UINT8_MAX, cee_boxed_to_u8(cee_boxed_from_u8(st, UINT8_MAX)));
-  ASSERT_EQ(UINT16_MAX, cee_boxed_to_u16(cee_boxed_from_u16(st, UINT16_MAX)));
-  ASSERT_EQ(UINT32_MAX, cee_boxed_to_u32(cee_boxed_from_u32(st, UINT32_MAX)));
-  ASSERT_EQ(UINT64_MAX, cee_boxed_to_u64(cee_boxed_from_u64(st, UINT64_MAX)));
+  ASSERT_EQ(UINT8_MAX, cee_primitive_to_u8(cee_primitive_from_u8(st, UINT8_MAX)));
+  ASSERT_EQ(UINT16_MAX, cee_primitive_to_u16(cee_primitive_from_u16(st, UINT16_MAX)));
+  ASSERT_EQ(UINT32_MAX, cee_primitive_to_u32(cee_primitive_from_u32(st, UINT32_MAX)));
+  ASSERT_EQ(UINT64_MAX, cee_primitive_to_u64(cee_primitive_from_u64(st, UINT64_MAX)));
 
-  ASSERT_EQ(DBL_MAX, cee_boxed_to_double(cee_boxed_from_double(st, DBL_MAX)));
-  ASSERT_EQ(DBL_MIN, cee_boxed_to_double(cee_boxed_from_double(st, DBL_MIN)));
-  ASSERT_EQ(FLT_MAX, cee_boxed_to_float(cee_boxed_from_float(st, FLT_MAX)));
-  ASSERT_EQ(FLT_MIN, cee_boxed_to_float(cee_boxed_from_float(st, FLT_MIN)));
+  ASSERT_EQ(DBL_MAX, cee_primitive_to_double(cee_primitive_from_double(st, DBL_MAX)));
+  ASSERT_EQ(DBL_MIN, cee_primitive_to_double(cee_primitive_from_double(st, DBL_MIN)));
+  ASSERT_EQ(FLT_MAX, cee_primitive_to_float(cee_primitive_from_float(st, FLT_MAX)));
+  ASSERT_EQ(FLT_MIN, cee_primitive_to_float(cee_primitive_from_float(st, FLT_MIN)));
 
   cee_del(st);
   PASS();
@@ -52,36 +53,36 @@ TEST boxed__print_values_by_type(void)
   char buf[256], expect[256];
 
   snprintf(expect, sizeof(expect), "%"PRId8, INT8_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_i8(st, INT8_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_i8(st, INT8_MAX));
   ASSERT_STR_EQ(expect, buf);
   snprintf(expect, sizeof(expect), "%"PRId16, INT16_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_i16(st, INT16_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_i16(st, INT16_MAX));
   ASSERT_STR_EQ(expect, buf);
   snprintf(expect, sizeof(expect), "%"PRId32, INT32_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_i32(st, INT32_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_i32(st, INT32_MAX));
   ASSERT_STR_EQ(expect, buf);
   snprintf(expect, sizeof(expect), "%"PRId64, INT64_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_i64(st, INT64_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_i64(st, INT64_MAX));
   ASSERT_STR_EQ(expect, buf);
 
   snprintf(expect, sizeof(expect), "%"PRIu8, UINT8_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_u8(st, UINT8_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_u8(st, UINT8_MAX));
   ASSERT_STR_EQ(expect, buf);
   snprintf(expect, sizeof(expect), "%"PRIu16, UINT16_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_u16(st, UINT16_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_u16(st, UINT16_MAX));
   ASSERT_STR_EQ(expect, buf);
   snprintf(expect, sizeof(expect), "%"PRIu32, UINT32_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_u32(st, UINT32_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_u32(st, UINT32_MAX));
   ASSERT_STR_EQ(expect, buf);
   snprintf(expect, sizeof(expect), "%"PRIu64, UINT64_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_u64(st, UINT64_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_u64(st, UINT64_MAX));
   ASSERT_STR_EQ(expect, buf);
 
   snprintf(expect, sizeof(expect), "%lg", DBL_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_double(st, DBL_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_double(st, DBL_MAX));
   ASSERT_STR_EQ(expect, buf);
   snprintf(expect, sizeof(expect), "%g", FLT_MAX);
-  cee_boxed_snprint(buf, sizeof(buf), cee_boxed_from_float(st, FLT_MAX));
+  cee_primitive_snprint(buf, sizeof(buf), cee_primitive_from_float(st, FLT_MAX));
   ASSERT_STR_EQ(expect, buf);
   cee_del(st);
   PASS();
@@ -158,17 +159,19 @@ TEST list__retrieve_heterogeneous_elements(void)
   struct cee_list *list = cee_list_mk(st, 10);
 
   /* heterogeneous list [ 10, 10.1, "10"] */
-  cee_list_append(list, cee_tagged_mk(st, INT32, cee_boxed_from_i32(st, 10)));
-  cee_list_append(list, cee_tagged_mk(st, FLOAT, cee_boxed_from_float(st, 10.1f)));
+  cee_list_append(list, cee_tagged_mk(st, INT32, cee_primitive_from_i32(st, 10)));
+  cee_list_append(list, cee_tagged_mk(st, FLOAT, cee_primitive_from_float(st, 10.1f)));
   cee_list_append(list, cee_tagged_mk(st, STRING, cee_str_mk(st, "10")));
   struct cee_tagged *tv = list->a[0];
   ASSERT_EQ(INT32, tv->tag);
-  ASSERT_EQ(10, cee_boxed_to_i32(tv->ptr.boxed));
+  ASSERT_EQ(10, cee_primitive_to_i32(tv->primitive));
   tv = list->a[1];
   ASSERT_EQ(FLOAT, tv->tag);
-  ASSERT_EQ(10.1f, cee_boxed_to_float(tv->ptr.boxed));
+  char str[16];
+  sprintf(str, "%.1f", cee_primitive_to_float(tv->primitive));
+  ASSERT_STR_EQ("10.1",  str);
   tv = list->a[2];
-  ASSERT_STR_EQ("10", (char*)tv->ptr.str);
+  ASSERT_STR_EQ("10", (char*)tv->str);
   cee_del(st);
   PASS();
 }
@@ -227,7 +230,7 @@ TEST map__find_element_by_key(struct generic list[], const unsigned n)
   struct cee_boxed *t;
 
   for (unsigned i=0; i < n; ++i) {
-    cee_map_add(mp, cee_str_mk(st, list[i].key), cee_boxed_from_i32(st, list[i].i));
+    cee_map_add(mp, cee_str_mk(st, list[i].key), cee_primitive_from_i32(st, list[i].i));
   }
   for (unsigned i=0; i < n; ++i) {
     t = cee_map_find(mp, list[i].key);
@@ -244,7 +247,7 @@ TEST map__remove_element(struct generic list[], const unsigned n)
   struct cee_boxed *t;
 
   for (unsigned i=0; i < n; ++i) {
-    cee_map_add(mp, cee_str_mk(st, list[i].key), cee_boxed_from_i32(st, list[i].i));
+    cee_map_add(mp, cee_str_mk(st, list[i].key), cee_primitive_from_i32(st, list[i].i));
   }
   for (unsigned i=0; i < n; ++i) {
     t = cee_map_remove(mp, list[i].key);
@@ -271,13 +274,13 @@ TEST map__iterate_by_keys(struct generic list[], const unsigned n)
   struct cee_list *keys;
 
   for (unsigned i=0; i < n; ++i) {
-    cee_map_add(mp, cee_str_mk(st, list[i].key), cee_boxed_from_i32(st, list[i].i));
+    cee_map_add(mp, cee_str_mk(st, list[i].key), cee_primitive_from_i32(st, list[i].i));
   }
   keys = cee_map_keys(mp);
   ASSERT(keys != NULL);
   ASSERT_EQ(n, cee_list_size(keys));
   /* @todo allow returning error value for cee_map_iterate() */
-  cee_map_iterate(mp, (void*)123, &map_iter_cb);
+  cee_map_iterate(mp, (void*)123, (void*)&map_iter_cb);
   cee_del(st);
   PASS();
 }
@@ -287,10 +290,10 @@ TEST map__overwrite_element_value(void)
   struct cee_state *st = cee_state_mk(10);
   struct cee_map *mp = cee_map_mk(st, (cee_cmp_fun)&strcmp);
 
-  cee_map_add(mp, cee_str_mk(st, "1"), cee_boxed_from_i32(st, 10));
-  cee_map_add(mp, cee_str_mk(st, "1"), cee_boxed_from_i32(st, 100));
+  cee_map_add(mp, cee_str_mk(st, "1"), cee_primitive_from_i32(st, 10));
+  cee_map_add(mp, cee_str_mk(st, "1"), cee_primitive_from_i32(st, 100));
   struct cee_boxed *t = cee_map_find(mp, "1");
-  ASSERT_EQ(100, cee_boxed_to_i32(cee_map_find(mp, "1")));
+  ASSERT_EQ(100, cee_primitive_to_i32(cee_map_find(mp, "1")));
   cee_del(st);
   PASS();
 }
@@ -343,13 +346,13 @@ void* baz(struct cee_state *st, struct cee_env *outer, size_t amt, va_list ap)
 {
   int u = va_arg(ap, int), v = va_arg(ap, int), w = va_arg(ap, int);
 
-  int m = cee_boxed_to_i32(cee_env_find(outer, "m"));
-  int n = cee_boxed_to_i32(cee_env_find(outer, "n"));
+  int m = cee_primitive_to_i32(cee_env_find(outer, "m"));
+  int n = cee_primitive_to_i32(cee_env_find(outer, "n"));
 
-  int x = cee_boxed_to_i32(cee_env_find(outer, "x"));
-  int y = cee_boxed_to_i32(cee_env_find(outer, "y"));
+  int x = cee_primitive_to_i32(cee_env_find(outer, "x"));
+  int y = cee_primitive_to_i32(cee_env_find(outer, "y"));
 
-  return cee_boxed_from_i32(st, (u+m+x) + v*n*y + w); // E
+  return cee_primitive_from_i32(st, (u+m+x) + v*n*y + w); // E
 }
 
 void* bar(struct cee_state *st, struct cee_env *outer, size_t amt, va_list ap) 
@@ -357,12 +360,12 @@ void* bar(struct cee_state *st, struct cee_env *outer, size_t amt, va_list ap)
   int i = va_arg(ap, int), j = va_arg(ap, int), k = va_arg(ap, int);
 
   struct cee_map * vars = cee_map_mk(st, (cee_cmp_fun)strcmp);
-  cee_map_add(vars, cee_str_mk(st, "x"), cee_boxed_from_i32(st, 2)); // C
-  cee_map_add(vars, cee_str_mk(st, "y"), cee_boxed_from_i32(st, 5)); // D
+  cee_map_add(vars, cee_str_mk(st, "x"), cee_primitive_from_i32(st, 2)); // C
+  cee_map_add(vars, cee_str_mk(st, "y"), cee_primitive_from_i32(st, 5)); // D
   struct cee_env * e = cee_env_mk(st, outer, vars);
   struct cee_closure * c = cee_closure_mk(st, e, &baz);
 
-  return cee_boxed_from_i32(st, (i+j+k) * cee_boxed_to_i32(cee_closure_call(st, c, 3, 1,2,3))); // F
+  return cee_primitive_from_i32(st, (i+j+k) * cee_primitive_to_i32(cee_closure_call(st, c, 3, 1,2,3))); // F
 }
 
 TEST closure__check_persistent_state(void)
@@ -383,12 +386,12 @@ TEST closure__check_persistent_state(void)
    */
   struct cee_state *st   = cee_state_mk(10);
   struct cee_map   *vars = cee_map_mk(st, (cee_cmp_fun)&strcmp);
-  cee_map_add(vars, cee_str_mk(st, "m"), cee_boxed_from_i32(st, 2)); // A
-  cee_map_add(vars, cee_str_mk(st, "n"), cee_boxed_from_i32(st, 1)); // B
+  cee_map_add(vars, cee_str_mk(st, "m"), cee_primitive_from_i32(st, 2)); // A
+  cee_map_add(vars, cee_str_mk(st, "n"), cee_primitive_from_i32(st, 1)); // B
   struct cee_env     *e   = cee_env_mk(st, NULL, vars);
   struct cee_closure *c   = cee_closure_mk(st, e, &bar);
-  struct cee_boxed   *ret = cee_closure_call(st, c, 3, 1,1,1);       // G
-  ASSERT_EQ(54, cee_boxed_to_i32(ret));
+  union cee_primitive  *ret = cee_closure_call(st, c, 3, 1,1,1);       // G
+  ASSERT_EQ(54, cee_primitive_to_i32(ret));
   cee_del(st);
   PASS();
 }
