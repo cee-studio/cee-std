@@ -571,7 +571,7 @@ extern struct cee_singleton * cee_singleton_init(void * s, cee_tag_t tag, uintpt
 #define CEE_SINGLETON_SIZE (sizeof(struct cee_singleton) + sizeof(struct cee_sect))
   
   
-enum cee_boxed_primitive_type {
+enum cee_primitive_type {
   cee_primitive_f64 = 1,
   cee_primitive_f32,
   cee_primitive_u64,
@@ -583,7 +583,7 @@ enum cee_boxed_primitive_type {
   cee_primitive_i16,
   cee_primitive_i8
 };
-union cee_boxed_primitive_value {
+union cee_primitive {
   double   f64;
   float    f32;
   uint64_t u64;
@@ -596,43 +596,36 @@ union cee_boxed_primitive_value {
   int8_t   i8;
 };
 
-/*
- * boxed primitive value
- */
-struct cee_boxed {
-  union cee_boxed_primitive_value _;
-};
+extern union cee_primitive * cee_primitive_from_double(struct cee_state *, double);
+extern union cee_primitive * cee_primitive_from_float(struct cee_state *, float);
 
-extern struct cee_boxed * cee_boxed_from_double(struct cee_state *, double);
-extern struct cee_boxed * cee_boxed_from_float(struct cee_state *, float);
+extern union cee_primitive * cee_primitive_from_u64(struct cee_state *, uint64_t);
+extern union cee_primitive * cee_primitive_from_u32(struct cee_state *, uint32_t);
+extern union cee_primitive * cee_primitive_from_u16(struct cee_state *, uint16_t);
+extern union cee_primitive * cee_primitive_from_u8(struct cee_state *, uint8_t);
 
-extern struct cee_boxed * cee_boxed_from_u64(struct cee_state *, uint64_t);
-extern struct cee_boxed * cee_boxed_from_u32(struct cee_state *, uint32_t);
-extern struct cee_boxed * cee_boxed_from_u16(struct cee_state *, uint16_t);
-extern struct cee_boxed * cee_boxed_from_u8(struct cee_state *, uint8_t);
+extern union cee_primitive * cee_primitive_from_i64(struct cee_state *, int64_t);
+extern union cee_primitive * cee_primitive_from_i32(struct cee_state *, int32_t);
+extern union cee_primitive * cee_primitive_from_i16(struct cee_state *, int16_t);
+extern union cee_primitive * cee_primitive_from_i8(struct cee_state *, int8_t);
 
-extern struct cee_boxed * cee_boxed_from_i64(struct cee_state *, int64_t);
-extern struct cee_boxed * cee_boxed_from_i32(struct cee_state *, int32_t);
-extern struct cee_boxed * cee_boxed_from_i16(struct cee_state *, int16_t);
-extern struct cee_boxed * cee_boxed_from_i8(struct cee_state *, int8_t);
+extern double   cee_primitive_to_double(union cee_primitive * x);
+extern float    cee_primitive_to_float(union cee_primitive * x);
 
-extern double   cee_boxed_to_double(struct cee_boxed * x);
-extern float    cee_boxed_to_float(struct cee_boxed * x);
+extern uint64_t cee_primitive_to_u64(union cee_primitive * x);
+extern uint32_t cee_primitive_to_u32(union cee_primitive * x);
+extern uint16_t cee_primitive_to_u16(union cee_primitive * x);
+extern uint8_t  cee_primitive_to_u8(union cee_primitive * x);
 
-extern uint64_t cee_boxed_to_u64(struct cee_boxed * x);
-extern uint32_t cee_boxed_to_u32(struct cee_boxed * x);
-extern uint16_t cee_boxed_to_u16(struct cee_boxed * x);
-extern uint8_t  cee_boxed_to_u8(struct cee_boxed * x);
-
-extern int64_t  cee_boxed_to_i64(struct cee_boxed * x);
-extern int32_t  cee_boxed_to_i32(struct cee_boxed * x);
-extern int16_t  cee_boxed_to_i16(struct cee_boxed * x);
-extern int8_t   cee_boxed_to_i8(struct cee_boxed * x);
+extern int64_t  cee_primitive_to_i64(union cee_primitive * x);
+extern int32_t  cee_primitive_to_i32(union cee_primitive * x);
+extern int16_t  cee_primitive_to_i16(union cee_primitive * x);
+extern int8_t   cee_primitive_to_i8(union cee_primitive * x);
 
 /*
  * number of bytes needed to print out the value
  */
-extern size_t cee_boxed_snprint(char * buf, size_t size, struct cee_boxed *p);
+extern size_t cee_primitive_snprint(char * buf, size_t size, union cee_primitive *p);
   
 union cee_tagged_ptr {
   void * _;
@@ -645,7 +638,7 @@ union cee_tagged_ptr {
   struct cee_triple    * triple;
   struct cee_quadruple * quadruple;
   struct cee_block     * block;
-  struct cee_boxed     * boxed;
+  union cee_primitive     * boxed;
   struct cee_singleton * singleton;
   struct cee_stack     * stack;
   struct cee_tagged    * tagged;
@@ -1375,10 +1368,10 @@ void cee_del_e (enum cee_del_policy o, void *p) {
   }
 }
 
-struct _cee_boxed_header {
-  enum cee_boxed_primitive_type type;
+struct _cee_primitive_header {
+  enum cee_primitive_type type;
   struct cee_sect cs;
-  union cee_boxed_primitive_value _[1];
+  union cee_primitive _[1];
 };
 
 
@@ -1386,7 +1379,7 @@ struct _cee_boxed_header {
  * add a struct to the trace chain of st so if cee_del is called on
  * st, this struct is freed too.
  */
-static void _cee_boxed_chain (struct _cee_boxed_header * h, struct cee_state * st) {
+static void _cee_primitive_chain (struct _cee_primitive_header * h, struct cee_state * st) {
   h->cs.state = st;
 
   h->cs.trace_prev = st->trace_tail;
@@ -1400,7 +1393,7 @@ static void _cee_boxed_chain (struct _cee_boxed_header * h, struct cee_state * s
  * remove a struct to the trace chain, this should
  * be called whenver the struct is to be freed.
  */
-static void _cee_boxed_de_chain (struct _cee_boxed_header * h) {
+static void _cee_primitive_de_chain (struct _cee_primitive_header * h) {
   struct cee_state * st = h->cs.state;
 
   struct cee_sect * prev = h->cs.trace_prev;
@@ -1420,24 +1413,24 @@ static void _cee_boxed_de_chain (struct _cee_boxed_header * h) {
 /*
  * resize a struct, and update its existance in the trace chain
  */
-static struct _cee_boxed_header * _cee_boxed_resize(struct _cee_boxed_header * h, size_t n)
+static struct _cee_primitive_header * _cee_primitive_resize(struct _cee_primitive_header * h, size_t n)
 {
   struct cee_state * state = h->cs.state;
-  struct _cee_boxed_header * ret;
+  struct _cee_primitive_header * ret;
   switch(h->cs.resize_method)
   {
     case CEE_RESIZE_WITH_REALLOC:
-      _cee_boxed_de_chain(h); /* remove the old struct from the chain */
+      _cee_primitive_de_chain(h); /* remove the old struct from the chain */
       ret = realloc(h, n);
       ret->cs.mem_block_size = n;
-      _cee_boxed_chain(ret, state); /* add the new struct to the chain */
+      _cee_primitive_chain(ret, state); /* add the new struct to the chain */
       break;
     case CEE_RESIZE_WITH_MALLOC:
       /* TODO: remove this option, it errors on correctness at the cost of leaking memory */
       ret = malloc(n);
       memcpy(ret, h, h->cs.mem_block_size);
       ret->cs.mem_block_size = n;
-      _cee_boxed_chain(ret, state); /* add the new struct to the chain */
+      _cee_primitive_chain(ret, state); /* add the new struct to the chain */
       break;
     case CEE_RESIZE_WITH_IDENTITY:
       ret = h;
@@ -1446,12 +1439,12 @@ static struct _cee_boxed_header * _cee_boxed_resize(struct _cee_boxed_header * h
   return ret;
 }
 
-static void _cee_boxed_trace (void * v, enum cee_trace_action ta) {
-  struct _cee_boxed_header * m = (struct _cee_boxed_header *)((void *)((char *)(v) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+static void _cee_primitive_trace (void * v, enum cee_trace_action ta) {
+  struct _cee_primitive_header * m = (struct _cee_primitive_header *)((void *)((char *)(v) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   switch(ta) {
     case CEE_TRACE_DEL_FOLLOW:
     case CEE_TRACE_DEL_NO_FOLLOW:
-      _cee_boxed_de_chain(m);
+      _cee_primitive_de_chain(m);
       free(m);
       break;
     case CEE_TRACE_MARK:
@@ -1461,9 +1454,9 @@ static void _cee_boxed_trace (void * v, enum cee_trace_action ta) {
   }
 }
 
-static int _cee_boxed_cmp (void * v1, void * v2) {
-  struct _cee_boxed_header * h1 = (struct _cee_boxed_header *)((void *)((char *)(v1) - (__builtin_offsetof(struct _cee_boxed_header, _))));
-  struct _cee_boxed_header * h2 = (struct _cee_boxed_header *)((void *)((char *)(v2) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+static int _cee_primitive_cmp (void * v1, void * v2) {
+  struct _cee_primitive_header * h1 = (struct _cee_primitive_header *)((void *)((char *)(v1) - (__builtin_offsetof(struct _cee_primitive_header, _))));
+  struct _cee_primitive_header * h2 = (struct _cee_primitive_header *)((void *)((char *)(v2) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h1->cs.trace == h2->cs.trace)
     cee_segfault();
   else
@@ -1471,13 +1464,13 @@ static int _cee_boxed_cmp (void * v1, void * v2) {
 }
 
 
-static struct _cee_boxed_header * _cee_boxed_mk_header(struct cee_state * s, enum cee_boxed_primitive_type t) {
-  size_t mem_block_size = sizeof(struct _cee_boxed_header);
-  struct _cee_boxed_header * b = malloc(mem_block_size);
+static struct _cee_primitive_header * _cee_primitive_mk_header(struct cee_state * s, enum cee_primitive_type t) {
+  size_t mem_block_size = sizeof(struct _cee_primitive_header);
+  struct _cee_primitive_header * b = malloc(mem_block_size);
   do{ memset(&b->cs, 0, sizeof(struct cee_sect)); } while(0);;
-  _cee_boxed_chain(b, s);
+  _cee_primitive_chain(b, s);
 
-  b->cs.trace = _cee_boxed_trace;
+  b->cs.trace = _cee_primitive_trace;
   b->cs.resize_method = CEE_RESIZE_WITH_IDENTITY;
   b->cs.mem_block_size = mem_block_size;
   b->cs.cmp = NULL;
@@ -1488,7 +1481,7 @@ static struct _cee_boxed_header * _cee_boxed_mk_header(struct cee_state * s, enu
   return b;
 }
 
-static int _cee_boxed_cmp_double(double v1, double v2) {
+static int _cee_primitive_cmp_double(double v1, double v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1497,15 +1490,15 @@ static int _cee_boxed_cmp_double(double v1, double v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_double (struct cee_state * s, double d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_f64);
-  b->cs.cmp = (void *)_cee_boxed_cmp_double;
+union cee_primitive * cee_primitive_from_double (struct cee_state * s, double d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_f64);
+  b->cs.cmp = (void *)_cee_primitive_cmp_double;
   b->_[0].f64 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
-static int _cee_boxed_cmp_float(float v1, float v2) {
+static int _cee_primitive_cmp_float(float v1, float v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1514,15 +1507,15 @@ static int _cee_boxed_cmp_float(float v1, float v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_float (struct cee_state * s, float d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_f32);
-  b->cs.cmp = (void *)_cee_boxed_cmp_float;
+union cee_primitive * cee_primitive_from_float (struct cee_state * s, float d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_f32);
+  b->cs.cmp = (void *)_cee_primitive_cmp_float;
   b->_[0].f32 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
-static int _cee_boxed_cmp_u64(uint64_t v1, uint64_t v2) {
+static int _cee_primitive_cmp_u64(uint64_t v1, uint64_t v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1531,14 +1524,14 @@ static int _cee_boxed_cmp_u64(uint64_t v1, uint64_t v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_u64 (struct cee_state * s, uint64_t d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_u64);
+union cee_primitive * cee_primitive_from_u64 (struct cee_state * s, uint64_t d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_u64);
   b->_[0].u64 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
-static int _cee_boxed_cmp_u32(uint32_t v1, uint32_t v2) {
+static int _cee_primitive_cmp_u32(uint32_t v1, uint32_t v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1547,16 +1540,16 @@ static int _cee_boxed_cmp_u32(uint32_t v1, uint32_t v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_u32 (struct cee_state * s, uint32_t d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_u32);
-  b->cs.cmp = (void *)_cee_boxed_cmp_u32;
+union cee_primitive * cee_primitive_from_u32 (struct cee_state * s, uint32_t d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_u32);
+  b->cs.cmp = (void *)_cee_primitive_cmp_u32;
   b->_[0].u32 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
 
-static int _cee_boxed_cmp_u16(uint16_t v1, uint16_t v2) {
+static int _cee_primitive_cmp_u16(uint16_t v1, uint16_t v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1565,16 +1558,16 @@ static int _cee_boxed_cmp_u16(uint16_t v1, uint16_t v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_u16 (struct cee_state * s, uint16_t d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_u16);
-  b->cs.cmp = (void *) _cee_boxed_cmp_u16;
+union cee_primitive * cee_primitive_from_u16 (struct cee_state * s, uint16_t d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_u16);
+  b->cs.cmp = (void *) _cee_primitive_cmp_u16;
   b->_[0].u16 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
 
-static int _cee_boxed_cmp_u8(uint8_t v1, uint8_t v2) {
+static int _cee_primitive_cmp_u8(uint8_t v1, uint8_t v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1583,16 +1576,16 @@ static int _cee_boxed_cmp_u8(uint8_t v1, uint8_t v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_u8 (struct cee_state * s, uint8_t d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_u8);
-  b->cs.cmp = (void *)_cee_boxed_cmp_u8;
+union cee_primitive * cee_primitive_from_u8 (struct cee_state * s, uint8_t d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_u8);
+  b->cs.cmp = (void *)_cee_primitive_cmp_u8;
   b->_[0].u8 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
 
-static int _cee_boxed_cmp_i64(int64_t v1, int64_t v2) {
+static int _cee_primitive_cmp_i64(int64_t v1, int64_t v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1601,15 +1594,15 @@ static int _cee_boxed_cmp_i64(int64_t v1, int64_t v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_i64 (struct cee_state *s, int64_t d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_i64);
-  b->cs.cmp = (void *)_cee_boxed_cmp_i64;
+union cee_primitive * cee_primitive_from_i64 (struct cee_state *s, int64_t d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_i64);
+  b->cs.cmp = (void *)_cee_primitive_cmp_i64;
   b->_[0].i64 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
-static int _cee_boxed_cmp_i32(int32_t v1, int32_t v2) {
+static int _cee_primitive_cmp_i32(int32_t v1, int32_t v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1618,15 +1611,15 @@ static int _cee_boxed_cmp_i32(int32_t v1, int32_t v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_i32 (struct cee_state * s, int32_t d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_i32);
-  b->cs.cmp = (void *)_cee_boxed_cmp_i32;
+union cee_primitive * cee_primitive_from_i32 (struct cee_state * s, int32_t d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_i32);
+  b->cs.cmp = (void *)_cee_primitive_cmp_i32;
   b->_[0].i32 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
-static int _cee_boxed_cmp_i16(int16_t v1, int16_t v2) {
+static int _cee_primitive_cmp_i16(int16_t v1, int16_t v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1635,15 +1628,15 @@ static int _cee_boxed_cmp_i16(int16_t v1, int16_t v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_i16 (struct cee_state * s, int16_t d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_i16);
-  b->cs.cmp = (void *)_cee_boxed_cmp_i16;
+union cee_primitive * cee_primitive_from_i16 (struct cee_state * s, int16_t d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_i16);
+  b->cs.cmp = (void *)_cee_primitive_cmp_i16;
   b->_[0].i16 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
-static int _cee_boxed_cmp_i8(int8_t v1, int8_t v2) {
+static int _cee_primitive_cmp_i8(int8_t v1, int8_t v2) {
   if (v1 == v2)
     return 0;
   else if (v1 > v2)
@@ -1652,16 +1645,16 @@ static int _cee_boxed_cmp_i8(int8_t v1, int8_t v2) {
     return -1;
 }
 
-struct cee_boxed * cee_boxed_from_i8 (struct cee_state *s, int8_t d) {
-  size_t mem_block_size = sizeof(struct cee_boxed);
-  struct _cee_boxed_header * b = _cee_boxed_mk_header(s, cee_primitive_i8);
-  b->cs.cmp = (void *)_cee_boxed_cmp_i8;
+union cee_primitive * cee_primitive_from_i8 (struct cee_state *s, int8_t d) {
+  size_t mem_block_size = sizeof(union cee_primitive);
+  struct _cee_primitive_header * b = _cee_primitive_mk_header(s, cee_primitive_i8);
+  b->cs.cmp = (void *)_cee_primitive_cmp_i8;
   b->_[0].i8 = d;
-  return (struct cee_boxed *)b->_;
+  return (union cee_primitive *)b->_;
 }
 
-size_t cee_boxed_snprint (char * buf, size_t size, struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+size_t cee_primitive_snprint (char * buf, size_t size, union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   int s;
   switch(h->type)
   {
@@ -1705,48 +1698,48 @@ size_t cee_boxed_snprint (char * buf, size_t size, struct cee_boxed * x) {
     cee_segfault();
 }
 
-double cee_boxed_to_double (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+double cee_primitive_to_double (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_f64)
     return h->_[0].f64;
   else
     cee_segfault();
 }
 
-float cee_boxed_to_float (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+float cee_primitive_to_float (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_f32)
     return h->_[0].f32;
   else
     cee_segfault();
 }
 
-uint64_t cee_boxed_to_u64 (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+uint64_t cee_primitive_to_u64 (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_u64)
     return h->_[0].u64;
   else
     cee_segfault();
 }
 
-uint32_t cee_boxed_to_u32 (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+uint32_t cee_primitive_to_u32 (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_u32)
     return h->_[0].u32;
   else
     cee_segfault();
 }
 
-uint16_t cee_boxed_to_u16 (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+uint16_t cee_primitive_to_u16 (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_u16)
     return h->_[0].u16;
   else
     cee_segfault();
 }
 
-uint8_t cee_boxed_to_u8 (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+uint8_t cee_primitive_to_u8 (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_u8)
     return h->_[0].u8;
   else
@@ -1754,32 +1747,32 @@ uint8_t cee_boxed_to_u8 (struct cee_boxed * x) {
 }
 
 
-int64_t cee_boxed_to_i64 (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+int64_t cee_primitive_to_i64 (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_i64)
     return h->_[0].i64;
   else
     cee_segfault();
 }
 
-int32_t cee_boxed_to_i32 (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+int32_t cee_primitive_to_i32 (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_i32)
     return h->_[0].i32;
   else
     cee_segfault();
 }
 
-int16_t cee_boxed_to_i16 (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+int16_t cee_primitive_to_i16 (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_i16)
     return h->_[0].i16;
   else
     cee_segfault();
 }
 
-int8_t cee_boxed_to_i8 (struct cee_boxed * x) {
-  struct _cee_boxed_header * h = (struct _cee_boxed_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_boxed_header, _))));
+int8_t cee_primitive_to_i8 (union cee_primitive * x) {
+  struct _cee_primitive_header * h = (struct _cee_primitive_header *)((void *)((char *)(x) - (__builtin_offsetof(struct _cee_primitive_header, _))));
   if (h->type == cee_primitive_i8)
     return h->_[0].i8;
   else
@@ -4511,7 +4504,7 @@ struct cee_env * cee_env_mk(struct cee_state * st, struct cee_env * outer, struc
 }
 
 void * cee_env_find(struct cee_env * e, char * key) {
-  struct cee_boxed * ret;
+  union cee_primitive * ret;
   while (e && e->vars) {
     if ( (ret = cee_map_find(e->vars, key)) )
       return ret;

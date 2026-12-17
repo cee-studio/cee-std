@@ -53,6 +53,7 @@ struct cee_sqlite3_bind_info {
   int t;
   struct cee_sqlite3_bind_data data; /* default data is used if external data is not provided */
   bool no_update; /* dont update this field if it's true, it's only effective for update */
+  bool primary_key; /* never insert or update primary key */
   /* 
    * this field will only affect insert
    *
@@ -77,6 +78,7 @@ enum cee_sqlite3_opcode{
   CEE_SQLITE3_UPDATE,
   CEE_SQLITE3_DELETE,
   CEE_SQLITE3_SELECT,
+  CEE_SQLITE3_SELECT1,
 };
 
 struct cee_sqlite3_stmt_strs {

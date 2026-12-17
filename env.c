@@ -68,7 +68,7 @@ struct cee_env * cee_env_mk(struct cee_state * st, struct cee_env * outer, struc
 }
 
 void * cee_env_find(struct cee_env * e, char * key) {
-  struct cee_boxed * ret;
+  union cee_primitive * ret;
   while (e && e->vars) {
     if ( (ret = cee_map_find(e->vars, key)) ) 
       return ret;

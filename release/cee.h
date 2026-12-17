@@ -562,7 +562,7 @@ extern struct cee_singleton * cee_singleton_init(void * s, cee_tag_t tag, uintpt
 #define CEE_SINGLETON_SIZE (sizeof(struct cee_singleton) + sizeof(struct cee_sect))
   
   
-enum cee_boxed_primitive_type {
+enum cee_primitive_type {
   cee_primitive_f64 = 1,
   cee_primitive_f32,
   cee_primitive_u64,
@@ -574,7 +574,7 @@ enum cee_boxed_primitive_type {
   cee_primitive_i16,
   cee_primitive_i8
 };
-union cee_boxed_primitive_value {
+union cee_primitive {
   double   f64;
   float    f32;
   uint64_t u64;
@@ -587,43 +587,36 @@ union cee_boxed_primitive_value {
   int8_t   i8;
 };
 
-/*
- * boxed primitive value
- */
-struct cee_boxed {
-  union cee_boxed_primitive_value _;
-};
+extern union cee_primitive * cee_primitive_from_double(struct cee_state *, double);
+extern union cee_primitive * cee_primitive_from_float(struct cee_state *, float);
 
-extern struct cee_boxed * cee_boxed_from_double(struct cee_state *, double);
-extern struct cee_boxed * cee_boxed_from_float(struct cee_state *, float);
+extern union cee_primitive * cee_primitive_from_u64(struct cee_state *, uint64_t);
+extern union cee_primitive * cee_primitive_from_u32(struct cee_state *, uint32_t);
+extern union cee_primitive * cee_primitive_from_u16(struct cee_state *, uint16_t);
+extern union cee_primitive * cee_primitive_from_u8(struct cee_state *, uint8_t);
 
-extern struct cee_boxed * cee_boxed_from_u64(struct cee_state *, uint64_t);
-extern struct cee_boxed * cee_boxed_from_u32(struct cee_state *, uint32_t);
-extern struct cee_boxed * cee_boxed_from_u16(struct cee_state *, uint16_t);
-extern struct cee_boxed * cee_boxed_from_u8(struct cee_state *, uint8_t);
+extern union cee_primitive * cee_primitive_from_i64(struct cee_state *, int64_t);
+extern union cee_primitive * cee_primitive_from_i32(struct cee_state *, int32_t);
+extern union cee_primitive * cee_primitive_from_i16(struct cee_state *, int16_t);
+extern union cee_primitive * cee_primitive_from_i8(struct cee_state *, int8_t);
 
-extern struct cee_boxed * cee_boxed_from_i64(struct cee_state *, int64_t);
-extern struct cee_boxed * cee_boxed_from_i32(struct cee_state *, int32_t);
-extern struct cee_boxed * cee_boxed_from_i16(struct cee_state *, int16_t);
-extern struct cee_boxed * cee_boxed_from_i8(struct cee_state *, int8_t);
+extern double   cee_primitive_to_double(union cee_primitive * x);
+extern float    cee_primitive_to_float(union cee_primitive * x);
 
-extern double   cee_boxed_to_double(struct cee_boxed * x);
-extern float    cee_boxed_to_float(struct cee_boxed * x);
+extern uint64_t cee_primitive_to_u64(union cee_primitive * x);
+extern uint32_t cee_primitive_to_u32(union cee_primitive * x);
+extern uint16_t cee_primitive_to_u16(union cee_primitive * x);
+extern uint8_t  cee_primitive_to_u8(union cee_primitive * x);
 
-extern uint64_t cee_boxed_to_u64(struct cee_boxed * x);
-extern uint32_t cee_boxed_to_u32(struct cee_boxed * x);
-extern uint16_t cee_boxed_to_u16(struct cee_boxed * x);
-extern uint8_t  cee_boxed_to_u8(struct cee_boxed * x);
-
-extern int64_t  cee_boxed_to_i64(struct cee_boxed * x);
-extern int32_t  cee_boxed_to_i32(struct cee_boxed * x);
-extern int16_t  cee_boxed_to_i16(struct cee_boxed * x);
-extern int8_t   cee_boxed_to_i8(struct cee_boxed * x);
+extern int64_t  cee_primitive_to_i64(union cee_primitive * x);
+extern int32_t  cee_primitive_to_i32(union cee_primitive * x);
+extern int16_t  cee_primitive_to_i16(union cee_primitive * x);
+extern int8_t   cee_primitive_to_i8(union cee_primitive * x);
 
 /*
  * number of bytes needed to print out the value
  */
-extern size_t cee_boxed_snprint(char * buf, size_t size, struct cee_boxed *p);
+extern size_t cee_primitive_snprint(char * buf, size_t size, union cee_primitive *p);
   
 union cee_tagged_ptr {
   void * _;
@@ -636,7 +629,7 @@ union cee_tagged_ptr {
   struct cee_triple    * triple;
   struct cee_quadruple * quadruple;
   struct cee_block     * block;
-  struct cee_boxed     * boxed;
+  union cee_primitive     * boxed;
   struct cee_singleton * singleton;
   struct cee_stack     * stack;
   struct cee_tagged    * tagged;

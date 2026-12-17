@@ -1031,7 +1031,7 @@ static int f (void *cxt, struct cee_str *key, struct cee_json *val) {
 
 struct cee_sqlite3_bind_info *
 cee_json_to_bind_info(struct cee_json *input) {
-  struct cee_state *state = cee_get_state(input->value.object);
+  struct cee_state *state = cee_get_state(input->object);
   uintptr_t size = cee_map_size(cee_json_to_object(input));
   size_t m_size = (size + 1) * sizeof(struct cee_sqlite3_bind_info);
   struct cee_block *block = cee_block_mk(state, m_size);
@@ -1103,13 +1103,13 @@ collect_colums_values (void *ctx, struct cee_str *key, struct cee_json *val) {
   case CEE_JSON_STRING:
     p->insert_values = cee_str_catf(p->insert_values, "%c@%s", comma, key->_);
     info_p->t = SQLITE_TEXT;
-    info_p->data.text = val->value.string->_;
+    info_p->data.text = val->string->_;
     info_p->data.has_value = 1;
     break;
   case CEE_JSON_I64:
     p->insert_values = cee_str_catf(p->insert_values, "%c@%s", comma, key->_);
     info_p->t = SQLITE_INTEGER;
-    info_p->data.val64 = val->value.boxed->_.i64;
+    info_p->data.val64 = val->boxed->_.i64;
     info_p->data.has_value = 1;
     break;
   default:

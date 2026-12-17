@@ -98,11 +98,11 @@ struct cee_json* cee_json_has(struct cee_json *j, char *key) {
   
   switch (j->t) {
   case CEE_JSON_ARRAY: {
-    cee_list_iterate(j->value.array, &ctx, find_in_elem);
+    cee_list_iterate(j->array, &ctx, find_in_elem);
     return ctx.found;
   }
   case CEE_JSON_OBJECT: {
-    cee_map_iterate(j->value.object, &ctx, match_key);
+    cee_map_iterate(j->object, &ctx, match_key);
     return ctx.found;
   }
   default:
@@ -111,15 +111,15 @@ struct cee_json* cee_json_has(struct cee_json *j, char *key) {
 }
 
 struct cee_map * cee_json_to_object (struct cee_json *p) {
-  return (p->t == CEE_JSON_OBJECT) ? p->value.object : NULL;
+  return (p->t == CEE_JSON_OBJECT) ? p->object : NULL;
 }
 
 struct cee_list * cee_json_to_array (struct cee_json *p) {
-  return (p->t == CEE_JSON_ARRAY) ? p->value.array : NULL;
+  return (p->t == CEE_JSON_ARRAY) ? p->array : NULL;
 }
 
 struct cee_str * cee_json_to_str (struct cee_json *p) {
-  return (p->t == CEE_JSON_STRING) ? p->value.string : NULL;
+  return (p->t == CEE_JSON_STRING) ? p->string : NULL;
 }
 
 bool cee_json_to_strn (struct cee_json *p, char **start_p, size_t *size_p) {
@@ -132,16 +132,16 @@ bool cee_json_to_strn (struct cee_json *p, char **start_p, size_t *size_p) {
   }
 }
 
-struct cee_boxed * cee_json_to_boxed (struct cee_json *p) {
+union cee_primitive * cee_json_to_boxed (struct cee_json *p) {
   if (p->t == CEE_JSON_U64 || p->t == CEE_JSON_I64 || p->t == CEE_JSON_DOUBLE)
-    return p->value.boxed;
+    return p->boxed;
   else
     return NULL;
 }
 
 struct cee_block* cee_json_to_blob (struct cee_json *p) {
   if (p->t == CEE_JSON_BLOB)
-    return p->value.blob;
+    return p->blob;
   else
     return NULL;
 }
@@ -151,9 +151,9 @@ struct cee_block* cee_json_to_blob (struct cee_json *p) {
 int cee_json_empty(struct cee_json *p) {
   switch(p->t) {
   case CEE_JSON_OBJECT:
-    return cee_map_size(p->value.object) == 0;
+    return cee_map_size(p->object) == 0;
   case CEE_JSON_ARRAY:
-    return cee_list_size(p->value.array) == 0;
+    return cee_list_size(p->array) == 0;
   default:
     return 0;
   }
@@ -162,7 +162,7 @@ int cee_json_empty(struct cee_json *p) {
 
 int cee_json_to_doublex (struct cee_json *p, double *r) {
   if (p->t == CEE_JSON_DOUBLE) {
-    *r = cee_boxed_to_double(p->value.boxed);
+    *r = cee_primitive_to_double(p->boxed);
     return 0;
   }
   else
@@ -171,7 +171,7 @@ int cee_json_to_doublex (struct cee_json *p, double *r) {
 
 int cee_json_to_intx (struct cee_json *p, int *r) {
   if (p->t == CEE_JSON_I64) {
-    *r = (int)cee_boxed_to_i64(p->value.boxed);
+    *r = (int)cee_primitive_to_i64(p->boxed);
     return 0;
   }
   else
@@ -180,7 +180,7 @@ int cee_json_to_intx (struct cee_json *p, int *r) {
 
 int cee_json_to_i64x (struct cee_json *p, int64_t *r) {
   if (p->t == CEE_JSON_I64) {
-    *r = cee_boxed_to_i64(p->value.boxed);
+    *r = cee_primitive_to_i64(p->boxed);
     return 0;
   }
   else
@@ -189,7 +189,7 @@ int cee_json_to_i64x (struct cee_json *p, int64_t *r) {
 
 int cee_json_to_u64x (struct cee_json *p, uint64_t *r) {
   if (p->t == CEE_JSON_U64) {
-    *r = cee_boxed_to_u64(p->value.boxed);
+    *r = cee_primitive_to_u64(p->boxed);
     return 0;
   }
   else
@@ -261,17 +261,17 @@ bool cee_json_merge_or_return (struct cee_json **dest_p, struct cee_json *src) {
 
 
 struct cee_json * cee_json_double_mk (struct cee_state *st, double d) {
-  struct cee_boxed * p = cee_boxed_from_double (st, d);
+  union cee_primitive * p = cee_primitive_from_double (st, d);
   return (struct cee_json *)cee_tagged_mk (st, CEE_JSON_DOUBLE, p);
 }
 
 struct cee_json * cee_json_i64_mk (struct cee_state *st, int64_t d) {
-  struct cee_boxed * p = cee_boxed_from_i64 (st, d);
+  union cee_primitive * p = cee_primitive_from_i64 (st, d);
   return (struct cee_json *)cee_tagged_mk (st, CEE_JSON_I64, p);
 }
 
 struct cee_json * cee_json_u64_mk (struct cee_state *st, uint64_t d) {
-  struct cee_boxed * p = cee_boxed_from_u64 (st, d);
+  union cee_primitive * p = cee_primitive_from_u64 (st, d);
   return (struct cee_json *)cee_tagged_mk (st, CEE_JSON_U64, p);
 }
 
@@ -355,7 +355,7 @@ bool cee_json_object_convert_to_i64(struct cee_json *j, char *key) {
   if (!cee_json_to_i64x(old_val, &i64))
     return true;
 
-  if (j->t == CEE_JSON_STRING && !str2i64(j->value.string->_, &i64)) {
+  if (j->t == CEE_JSON_STRING && !str2i64(j->string->_, &i64)) {
     cee_json_object_set_i64(j, key, i64);
     cee_del(old_val);
     return true;
@@ -388,7 +388,7 @@ void cee_json_set_error(struct cee_json **x, const char *fmt, ...) {
     /* don't overwrite the previous error */
     return;
 
-  struct cee_state *state = cee_get_state(o->value.object);
+  struct cee_state *state = cee_get_state(o->object);
   va_list ap;
   va_start(ap, fmt);
   struct cee_str *str = cee_str_mkv(state, fmt, ap);
@@ -521,9 +521,9 @@ void cee_json_array_insert(struct cee_json * j, int idx, struct cee_json *v) {
   if (NULL == o) 
     cee_segfault();
   cee_list_insert(o, idx, v);
-  if (o != j->value.array) {
-    /*  free j->value.array */
-    j->value.array = o;
+  if (o != j->array) {
+    /*  free j->array */
+    j->array = o;
   }
 }
 
@@ -532,9 +532,9 @@ void cee_json_array_append (struct cee_json * j, struct cee_json *v) {
   if (NULL == o) 
     cee_segfault();
   cee_list_append(o, v);
-  if (o != j->value.array) {
-    /*  free j->value.array */
-    j->value.array = o;
+  if (o != j->array) {
+    /*  free j->array */
+    j->array = o;
   }
 }
 
@@ -543,9 +543,9 @@ void cee_json_array_append_bool (struct cee_json * j, bool b) {
   if (NULL == o) 
     cee_segfault();
   cee_list_append(o, cee_json_bool(b));
-  if (o != j->value.array) {
-    /*  free j->value.array */
-    j->value.array = o;
+  if (o != j->array) {
+    /*  free j->array */
+    j->array = o;
   }
 }
 
@@ -555,9 +555,9 @@ void cee_json_array_append_str (struct cee_json * j, char * x) {
     cee_segfault();
   struct cee_state *st = cee_get_state(o);
   cee_list_append(o, cee_json_str_mk(st, cee_str_mk(st, "%s", x)));
-  if (o != j->value.array) {
-    /*  free j->value.array */
-    j->value.array = o;
+  if (o != j->array) {
+    /*  free j->array */
+    j->array = o;
   }
 }
 
@@ -572,9 +572,9 @@ void cee_json_array_append_strf (struct cee_json *j, const char *fmt, ...) {
   va_end(ap);
     
   cee_list_append(o, cee_json_str_mk(st, v));
-  if (o != j->value.array) {
-    /*  free j->value.array */
-    j->value.array = o;
+  if (o != j->array) {
+    /*  free j->array */
+    j->array = o;
   }
 }
 
@@ -910,19 +910,19 @@ static int re(void *ctx, void *key, void *value){
 void cee_json_replace(struct cee_json *main, struct cee_map *re_map){
   switch( main->t ){
   case CEE_JSON_OBJECT:{
-    struct cee_map *main_obj = main->value.object;
+    struct cee_map *main_obj = main->object;
     cee_map_iterate(main_obj, re_map, re);
     break;
   }
   case CEE_JSON_ARRAY:{
-    size_t len = cee_list_size(main->value.array);
+    size_t len = cee_list_size(main->array);
     for( int i = 0; i < len; i ++ ){
-      cee_json_replace(main->value.array->a[i], re_map);
+      cee_json_replace(main->array->a[i], re_map);
     }
     break;
   }
   case CEE_JSON_STRING:{
-    struct cee_str *str = main->value.string;
+    struct cee_str *str = main->string;
     struct cee_str *val = cee_map_find(re_map, str->_);
     if( val ){
       cee_str_replace(str, "%s", val->_);
