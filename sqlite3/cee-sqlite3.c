@@ -1109,7 +1109,7 @@ collect_colums_values (void *ctx, struct cee_str *key, struct cee_json *val) {
   case CEE_JSON_I64:
     p->insert_values = cee_str_catf(p->insert_values, "%c@%s", comma, key->_);
     info_p->t = SQLITE_INTEGER;
-    info_p->data.val64 = val->boxed->_.i64;
+    info_p->data.val64 = val->primitive->i64;
     info_p->data.has_value = 1;
     break;
   default:

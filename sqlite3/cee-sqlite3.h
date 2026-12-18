@@ -74,6 +74,7 @@ struct cee_sqlite3_bind_info {
 
 
 enum cee_sqlite3_opcode{
+  CEE_SQLITE3_COPY,
   CEE_SQLITE3_INSERT,
   CEE_SQLITE3_UPDATE,
   CEE_SQLITE3_DELETE,
